@@ -1,0 +1,5 @@
+# The wall-clock gate's baseline (.github/ci/wallclock-gate.py): rows of the red shapes the gate
+# lets stay. Tab-separated: file, function, shape, source text, why. It only shrinks: a #3747
+# sweep PR deletes the lines it fixed. A line added here needs its why filled in (the
+# acceptance-test session reviews it); a line with an empty why is red.
+

@@ -28,6 +28,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -69,8 +71,19 @@ jobs:
       - name: api.txt matches the exported API (tools/apisnap -check)
         run: go run ./tools/apisnap -check
 
-      # The wall-clock gate comes with the PR that moves wallclockscan into
-      # tools/ (its baseline here starts empty).
+      # A Go test line this change adds or changes must not decide red /
+      # green by how fast the machine is (.github/ci/wallclock-gate.py,
+      # scanning with tools/wallclockscan; the ways to wait instead:
+      # docs/testing.md). Its baseline, .github/ci/wallclock-baseline.tsv,
+      # started empty and only shrinks. Cases first, then the tree: HEAD
+      # against HEAD^1 (on a PR GitHub's merge commit into main, hence
+      # fetch-depth 2). Runs even when a step above failed.
+      - name: wall-clock gate (wallclock-gate.py)
+        if: ${{ !cancelled() }}
+        run: |
+          go build -o "$RUNNER_TEMP/wallclockscan" ./tools/wallclockscan
+          bash .github/ci/wallclock-gate-cases.sh "$RUNNER_TEMP/wallclockscan"
+          python3 .github/ci/wallclock-gate.py check --scanner "$RUNNER_TEMP/wallclockscan"
 
   test:
     name: test (${{ matrix.os }})

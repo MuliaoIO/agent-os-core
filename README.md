@@ -23,6 +23,12 @@ to the exported surface shows up as a diff of `api.txt`; a PR that adds a
 line says why the export belongs to Core. `tools/` holds programs run with
 `go run`; they are not part of the API.
 
+`tools/wallclockscan` finds test lines that decide red / green by the wall
+clock; CI's wall-clock gate (`.github/ci/wallclock-gate.py`) runs it over
+every change, and components run it with
+`go run github.com/MuliaoIO/agent-os-core/tools/wallclockscan` at the Core
+version they pin. How to wait in a test instead: `docs/testing.md`.
+
 `testkit/` is a module of its own (`github.com/MuliaoIO/agent-os-core/testkit`,
 tagged `testkit/vX.Y.Z`): helpers component tests import, the standard
 library only. This module's `./...` does not reach it.

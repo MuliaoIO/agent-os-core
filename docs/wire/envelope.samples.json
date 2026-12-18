@@ -10,7 +10,7 @@
       {
         "why": "a message.in from an agent's conversation, to an agent's socket",
         "line": {"v": 2, "kind": "message.in", "id": "01JF0000000000000000000002", "ts": "2026-12-14T22:00:01.000Z",
-                 "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock", "session": {"owner": "yunjia", "label": "架构师"}, "program": "agent"},
+                 "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock", "session": {"owner": "alice", "label": "架构师"}, "program": "agent"},
                  "to": {"socket": "unix:///Library/AgentOS/run/jianguo/agent.sock"},
                  "payload": {"text": "hi"}}
       },
@@ -31,8 +31,8 @@
       {
         "why": "from a Telegram chat through the owner's mailboxd: from.channel, and by = who said it",
         "line": {"v": 2, "kind": "message.in", "id": "01JF0000000000000000000006", "ts": "2026-12-14T22:00:03.000Z",
-                 "from": {"socket": "unix:///Library/AgentOS/run/yunjia/mailbox.sock", "channel": {"channel": "telegram", "channel_id": "12345"}, "program": "mailboxd"},
-                 "by": {"id": "yunjia", "display": "Yun"},
+                 "from": {"socket": "unix:///Library/AgentOS/run/alice/mailbox.sock", "channel": {"channel": "telegram", "channel_id": "12345"}, "program": "mailboxd"},
+                 "by": {"id": "alice", "display": "Alice"},
                  "payload": {"text": "hello"}}
       },
       {
@@ -63,9 +63,9 @@
       {"why": "no id", "line": {"v": 2, "kind": "ping", "ts": "2026-12-14T22:00:00.000Z", "payload": {}}, "code": "malformed"},
       {"why": "no kind", "line": {"v": 2, "id": "01JF0000000000000000000014", "ts": "2026-12-14T22:00:00.000Z", "payload": {}}, "code": "malformed"},
       {"why": "from names a session and a channel", "line": {"v": 2, "kind": "message.in", "id": "01JF0000000000000000000015", "ts": "2026-12-14T22:00:00.000Z",
-        "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock", "session": {"owner": "yunjia"}, "channel": {"channel": "telegram", "channel_id": "1"}}, "payload": {"text": "x"}}, "code": "malformed"},
+        "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock", "session": {"owner": "alice"}, "channel": {"channel": "telegram", "channel_id": "1"}}, "payload": {"text": "x"}}, "code": "malformed"},
       {"why": "from names a session and a run", "line": {"v": 2, "kind": "message.in", "id": "01JF0000000000000000000016", "ts": "2026-12-14T22:00:00.000Z",
-        "from": {"session": {"owner": "yunjia"}, "run": {"run": "R1", "node": "n"}}, "payload": {"text": "x"}}, "code": "malformed"},
+        "from": {"session": {"owner": "alice"}, "run": {"run": "R1", "node": "n"}}, "payload": {"text": "x"}}, "code": "malformed"},
       {"why": "to names a channel and a run", "line": {"v": 2, "kind": "message.in", "id": "01JF0000000000000000000017", "ts": "2026-12-14T22:00:00.000Z",
         "to": {"channel": {"channel": "telegram", "channel_id": "1"}, "run": {"run": "R1", "node": "n"}}, "payload": {"text": "x"}}, "code": "malformed"}
     ],

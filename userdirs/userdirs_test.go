@@ -9,9 +9,9 @@ func TestLayout(t *testing.T) {
 		t.Fatalf("ConfigSubdir %q StateSubdir %q", ConfigSubdir, StateSubdir)
 	}
 	for home, want := range map[string]string{
-		"/Users/yunjia": "/Users/yunjia/.local/state/agent-os/logs",
-		"/home/alice/":  "/home/alice/.local/state/agent-os/logs",
-		"":              ".local/state/agent-os/logs",
+		"/Users/alice": "/Users/alice/.local/state/agent-os/logs",
+		"/home/alice/": "/home/alice/.local/state/agent-os/logs",
+		"":             ".local/state/agent-os/logs",
 	} {
 		if got := LogDirIn(home); got != want {
 			t.Errorf("LogDirIn(%q) = %q, want %q", home, got, want)

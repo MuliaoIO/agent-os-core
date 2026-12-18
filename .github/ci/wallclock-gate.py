@@ -17,7 +17,7 @@ wait instead are docs/testing.md.
       * red: a baseline line with no why (its fifth column empty): every
         line says why it may stay, in the file itself, so a PR round, a
         train round on the merge and anyone reading the file later all see
-        the same reason (the acceptance-test session reviews the whys a
+        the same reason (a reviewer checks the whys a
         change adds). Nothing is read from the PR: a train's body is
         train.sh's, and a push has none;
       * a ::warning:: only: a row of any other shape (not in RED) on a line
@@ -58,7 +58,7 @@ DOC = "docs/testing.md"
 HEADER = ("# The wall-clock gate's baseline (.github/ci/wallclock-gate.py): rows of the red shapes the gate\n"
           "# lets stay. Tab-separated: file, function, shape, source text, why. It only shrinks: a #3747\n"
           "# sweep PR deletes the lines it fixed. A line added here needs its why filled in (the\n"
-          "# acceptance-test session reviews it); a line with an empty why is red.\n")
+          "# reviewer checks it); a line with an empty why is red.\n")
 
 # shape -> (what it is, what to write instead, the docs/testing.md section)
 WAIT = "「等一件一定会来的事」"
@@ -317,8 +317,8 @@ def check(root, base, scanner):
         if not why:
             offences.append(f"{BASELINE}: `{k.replace(chr(9), ' | ')}` has no why: a line stays in the baseline "
                             f"only with a reason. Write it in that line's fifth column (after a tab), e.g. why the "
-                            f"line is not a race, or which #3747 issue clears it; the acceptance-test session "
-                            f"reviews it.")
+                            f"line is not a race, or which #3747 issue clears it; a reviewer "
+                            f"checks it.")
 
     for o in offences:
         print(o)

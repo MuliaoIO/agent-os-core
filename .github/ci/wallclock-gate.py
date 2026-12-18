@@ -111,6 +111,8 @@ SHAPES = {
                     "the file exists at bind, before listen", WAIT),
     "fixed-future": ("a date written into the test",
                      "an injected clock or time.Now().Add(…)", "「钟和日期」"),
+    "hang-alias": ("hang imported under another name (or with a dot)",
+                   "import it as hang: the scan and this gate know the bounded waits by that name", WAIT),
     "frozen-clock": ("a frozen injected clock",
                      "fine for pure logic; follow the real clock if it ever sets a socket / context deadline",
                      "「钟和日期」"),
@@ -133,8 +135,10 @@ def shape(row):
 # Replay (#4436): after 58 of 59 hits a race, poll-loop 20 of 20; every
 # other shape had a fifth or more of its hits wrongly accused. dial-timeout
 # (#4547): every hit in the tree a race (12-15: two CI reds, 1 s dials of a
-# listening socket), none a dial meant to time out.
-RED = {"after", "poll-loop", "dial-timeout"}
+# listening socket), none a dial meant to time out. hang-alias: not a race
+# itself, but the waits on its lines would go unrecognised (the scan and
+# the "calls hang.*" rule know hang by its name), so it is held as one.
+RED = {"after", "poll-loop", "dial-timeout", "hang-alias"}
 
 
 def dur(row):
@@ -215,7 +219,8 @@ def changed_lines(root, base):
     """{file: set(line)} of the lines HEAD has that <base> did not (added or changed)."""
     # --relative: paths from root, and nothing outside it, as the scanner
     # names the files
-    p = git(root, "diff", "-U0", "--no-renames", "--relative", base, "HEAD", "--", "*_test.go", "internal/testutil")
+    # the files the scanner reads: tests, and the test helpers (internal/testutil, testkit)
+    p = git(root, "diff", "-U0", "--no-renames", "--relative", base, "HEAD", "--", "*_test.go", "internal/testutil", "testkit")
     if p.returncode != 0:
         cannot_tell(f"git diff {base} HEAD failed: {p.stderr.strip()}")
     out, cur = collections.defaultdict(set), None

@@ -7,7 +7,7 @@
 //	go run github.com/MuliaoIO/agent-os-core/tools/wallclockscan -summary-only    # 只要每包合计
 //	go run github.com/MuliaoIO/agent-os-core/tools/wallclockscan internal/mailbox internal/agent   # 只扫这些目录（递归）
 //
-// 只扫 *_test.go 和 internal/testutil，语法层面的粗扫（go/parser，不做类型检查），
+// 只扫 *_test.go、internal/testutil 和 testkit（只给测试用的帮手，hang 在 testkit/hang），语法层面的粗扫（go/parser，不做类型检查），
 // 跳过 web/ 和点开头的目录。候选 ≠ 毛病：每条都要人读上下文判。
 // 新测试该怎么写（hang / synctest / 钟和日期）见 docs/testing.md。
 //
@@ -47,6 +47,7 @@
 //	dur-field     结构体字段 / 键名（名字匹配比这几个词宽，见 budgetName）像 Timeout / Grace / Budget / Window 的 <=30 s 字面期限（多半是给生产代码的参数）
 //	dur-var       名字匹配 budgetName（deadline / timeout / budget / wait / grace …）的变量或常量赋成 <=30 s 的字面期限
 //	frozen-clock  无参、只 return 一个固定时间的 func() time.Time（注入的冻住的钟）
+//	hang-alias    import hang（Core 的 internal/testutil/hang 或 testkit/hang）时起了别的名字或用点导入：合格的等法按名字 hang 认
 //	fixed-future  写死在今天之后的日期（time.Date / time.Unix / 字符串里的 yyyy-mm-dd）
 //	socket-wait   在 for 循环里、或交给 wait-helper 的 func 字面量里 os.Stat / os.Lstat 一个 socket
 //	              （同一处带 os.ModeSocket，或 Stat 的路径名里有 sock）：拿「socket 文件出现了」当「就绪」。
@@ -57,7 +58,7 @@
 //
 // 清理时人对每一行下的判（#3747 的 TSV 里单加的一列），脚本只给候选：
 //
-//	A  赛跑：红绿取决于「真时间够不够」，要改。等一定会来的事件换 internal/testutil/hang，要假时间进 testing/synctest
+//	A  赛跑：红绿取决于「真时间够不够」，要改。等一定会来的事件换 testkit/hang（github.com/MuliaoIO/agent-os-core/testkit/hang），要假时间进 testing/synctest
 //	B  挂死探测：上限 ≥ 30 s、到点 Fatal，不决定红绿，不用改（多数已是 hang）
 //	C  测期限本身：泡里的虚拟时间、冻住 / 注入的钟、Chtimes 造 mtime，不和真钟比
 //	D  不是毛病：生产参数、fixture 名、让出 CPU、观察窗等
@@ -79,8 +80,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/MuliaoIO/agent-os-core/internal/testutil/hang"
 )
 
 type row struct {
@@ -98,7 +97,9 @@ const (
 	durUnknown = -1
 	durNone    = -2
 	// hangFullMS 是 hang.Full 的毫秒数：hang.Bound() / hang.Full 当期限的，算作挂死上限。
-	hangFullMS = float64(hang.Full / time.Millisecond)
+	// 写成常量、不 import hang：扫描器不是测试代码，不该依赖只给测试用的包
+	// （testkit 那份尤其不行：Core 不 require testkit）。main_test.go 核它和 hang.Full 相等。
+	hangFullMS = 60000
 )
 
 var (
@@ -241,7 +242,7 @@ func scanDir(dir string) ([]row, int) {
 		if err != nil {
 			continue
 		}
-		scan := strings.HasSuffix(e.Name(), "_test.go") || strings.Contains(filepath.ToSlash(dir), "internal/testutil")
+		scan := strings.HasSuffix(e.Name(), "_test.go") || testHelperDir(dir)
 		files = append(files, pf{p, f, src, scan})
 		for _, d := range f.Decls {
 			g, ok := d.(*ast.GenDecl)
@@ -350,6 +351,13 @@ func (s *scanner) add(p token.Pos, fn, pat string, dur float64, hint string) {
 func (s *scanner) run() {
 	s.seen = map[string]bool{}
 	s.bubbleFuncs = map[string]bool{}
+	// 合格的等法是按名字 hang 认的（这里的 hang.* 和墙钟门的「这行自己调 hang.*」），
+	// 换个名字 import 就认不出来：两份 hang（Core 的 internal、testkit 那份转出）都只许叫 hang。
+	for _, im := range s.f.Imports {
+		if isHangPath(strings.Trim(im.Path.Value, "`\"")) && im.Name != nil && im.Name.Name != "hang" {
+			s.add(im.Pos(), "(pkg-level)", "hang-alias", durNone, "")
+		}
+	}
 	// 先找泡：synctest.Test / synctest.Run 的 func 字面量参数，或把具名函数传进去。
 	ast.Inspect(s.f, func(n ast.Node) bool {
 		c, ok := n.(*ast.CallExpr)
@@ -871,6 +879,21 @@ func (s *scanner) frozenClock(fl *ast.FuncLit, fn string) {
 	if !uses {
 		s.add(fl.Pos(), fn, "frozen-clock", durNone, "C(frozen)")
 	}
+}
+
+// isHangPath: an import path of hang, the bounded wait tests use: Core's
+// own (internal/testutil/hang, and the copies that still carry its name)
+// or the testkit module's, which hands Core's on.
+func isHangPath(p string) bool {
+	return strings.HasSuffix(p, "/internal/testutil/hang") || p == "github.com/MuliaoIO/agent-os-core/testkit/hang"
+}
+
+// testHelperDir: a directory whose non-test files are test code too, and
+// are scanned as such: internal/testutil, and Core's testkit module (the
+// helpers component tests import, hang among them), wherever it sits.
+func testHelperDir(dir string) bool {
+	d := "/" + filepath.ToSlash(dir) + "/"
+	return strings.Contains(d, "/internal/testutil/") || strings.Contains(d, "/testkit/")
 }
 
 // failCall：到点那一支里让测试失败的调用（t.Fatal / Error / FailNow、hang.Fatal、panic）。

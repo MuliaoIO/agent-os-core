@@ -4,7 +4,7 @@
 
 ## 等一件一定会来的事（一帧、一行、一次交接）
 
-用 `internal/testutil/hang`，完整说明写在 `internal/testutil/hang/hang.go` 顶上。东西到得快还是慢取决于机器，不取决于测试，所以上限只用来发现挂死：到点就 `hang.Fatal`，报一句「没回来」，不拿它判红绿。
+Core 自己的测试用 `internal/testutil/hang`，别的模块的测试用 `github.com/MuliaoIO/agent-os-core/testkit/hang`（同一份实现转出来，一个测试二进制里只有一个开关）。完整说明写在 `internal/testutil/hang/hang.go` 顶上。import 时就叫 `hang`，不要起别名：扫描器和墙钟门是按这个名字认合格等法的，起了别名算红（`hang-alias`）。东西到得快还是慢取决于机器，不取决于测试，所以上限只用来发现挂死：到点就 `hang.Fatal`，报一句「没回来」，不拿它判红绿。
 
 - 轮询一个条件：`hang.Until(t, 每次间隔, "在等什么", cond)`。
 - 在 `select` 里等 channel：用 `hang.After()`，并且先写 `bound := hang.Bound()`，再把 `bound` 交给 `hang.Fatal`。
@@ -23,12 +23,13 @@
 
 ## 墙钟门：CI 拦新加的赛跑写法
 
-CI 的 lint job 每轮都跑 `.github/ci/wallclock-gate.py`：它用 `tools/wallclockscan` 扫整棵树，只看这次改动新加或改过的测试行（拿 `HEAD^1` 来比；PR 轮比的是 GitHub 合出来的那颗提交）。
+CI 的 lint job 每轮都跑 `.github/ci/wallclock-gate.py`：它用 `tools/wallclockscan` 扫整棵树，只看这次改动新加或改过的测试行（测试文件，加上 `internal/testutil` 和 `testkit` 里只给测试用的帮手；拿 `HEAD^1` 来比；PR 轮比的是 GitHub 合出来的那颗提交）。
 
 - **拦（红）**：
   - `after`：`select` 里收 `time.After(N)`，N 不到 30 s，到点那一支让测试失败；
   - `poll-loop`：手写轮询，自带一个不到 30 s 的期限；
   - `dial-timeout`：拨号期限不到 30 s。
+  - `hang-alias`：import hang（`internal/testutil/hang` 或 `testkit/hang`）时起了别的名字，或者用了点导入。它本身不是赛跑，但这一行之后的等法门就认不出来了。
   
   改法见上面两节。
 - **只提示（黄）**：其余形状都只提示，不拦。看到提示，照样按上面两节自查。

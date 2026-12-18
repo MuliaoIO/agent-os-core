@@ -58,18 +58,18 @@ func registryWith(t *testing.T, recs map[string]string) string {
 // Valid records only: the uid in the record is the account's now.
 func TestAgentsValidRecordsOnly(t *testing.T) {
 	registryWith(t, map[string]string{
-		"hermes":  "uid=601\nowner=yun\n",  // valid
-		"athena":  "uid=602\n",             // valid, no owner
-		"helper":  "uid=9999\nowner=yun\n", // account made again: another uid
-		"talker":  "owner=yun\n",           // no uid line
-		"gone":    "uid=700\n",             // no such account
-		".hermes": "uid=601\n",             // Write's temp file
+		"hermes":  "uid=601\nowner=alice\n",  // valid
+		"athena":  "uid=602\n",               // valid, no owner
+		"helper":  "uid=9999\nowner=alice\n", // account made again: another uid
+		"talker":  "owner=alice\n",           // no uid line
+		"gone":    "uid=700\n",               // no such account
+		".hermes": "uid=601\n",               // Write's temp file
 	})
 	got, err := fakeDirectory().Agents()
 	if err != nil || strings.Join(got, ",") != "athena,hermes" {
 		t.Errorf("Agents = %q, %v; want athena,hermes", got, err)
 	}
-	for name, want := range map[string]bool{"hermes": true, "helper": false, "talker": false, "gone": false, "yun": false} {
+	for name, want := range map[string]bool{"hermes": true, "helper": false, "talker": false, "gone": false, "alice": false} {
 		if ok, err := fakeDirectory().HasAgent(name); ok != want || err != nil {
 			t.Errorf("HasAgent(%s) = %v, %v; want %v", name, ok, err, want)
 		}
@@ -151,7 +151,7 @@ func TestRegistryEveryLevel(t *testing.T) {
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			top := registryWith(t, map[string]string{"hermes": "uid=601\nowner=yun\n", "athena": "uid=602\n"})
+			top := registryWith(t, map[string]string{"hermes": "uid=601\nowner=alice\n", "athena": "uid=602\n"})
 			c.setup(t, top)
 			got, err := fakeDirectory().Agents()
 			if err == nil || errors.Is(err, fs.ErrNotExist) || !strings.Contains(err.Error(), c.want) {
@@ -237,7 +237,7 @@ func TestRegistryLinuxLayout(t *testing.T) {
 		t.Fatal(err)
 	}
 	chmod(t, filepath.Join(root, "state"), 0o3775)
-	writeRaw(t, "hermes", "uid=601\nowner=yun\n")
+	writeRaw(t, "hermes", "uid=601\nowner=alice\n")
 	if got, err := fakeDirectory().Agents(); err != nil || strings.Join(got, ",") != "hermes" {
 		t.Fatalf("Linux layout: Agents = %q, %v; want [hermes]", got, err)
 	}

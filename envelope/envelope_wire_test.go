@@ -121,8 +121,8 @@ func TestEnvelopeSenderAcceptsLegacyKindField(t *testing.T) {
 		"ts": "2026-05-06T12:00:00.000Z",
 		"by": {
 			"kind": "human",
-			"id": "yun",
-			"display": "Yun"
+			"id": "alice",
+			"display": "Alice"
 		},
 		"payload": {"text": "hello"}
 	}`)
@@ -130,10 +130,10 @@ func TestEnvelopeSenderAcceptsLegacyKindField(t *testing.T) {
 	if err := json.Unmarshal(legacy, &env); err != nil {
 		t.Fatalf("legacy envelope failed to decode: %v", err)
 	}
-	if env.By == nil || env.By.ID != "yun" {
+	if env.By == nil || env.By.ID != "alice" {
 		t.Fatalf("by.id not preserved: %+v", env.By)
 	}
-	if env.By.Display != "Yun" {
+	if env.By.Display != "Alice" {
 		t.Fatalf("by.display not preserved: %+v", env.By)
 	}
 }
@@ -160,10 +160,10 @@ func TestSessionRefTarget(t *testing.T) {
 	}{
 		{"nil", nil, ""},
 		{"empty", &SessionRef{}, ""},
-		{"owner only (default → follows /new)", &SessionRef{Owner: "yun"}, "owner:yun"},
-		{"owner + label (named)", &SessionRef{Owner: "yun", Label: "research"}, "owner:yun/research"},
+		{"owner only (default → follows /new)", &SessionRef{Owner: "alice"}, "owner:alice"},
+		{"owner + label (named)", &SessionRef{Owner: "alice", Label: "research"}, "owner:alice/research"},
 		{"pinned id (detached)", &SessionRef{ID: "01SUB"}, "session:01SUB"},
-		{"pinned id wins over owner/label", &SessionRef{Owner: "yun", Label: "research", ID: "01SUB"}, "session:01SUB"},
+		{"pinned id wins over owner/label", &SessionRef{Owner: "alice", Label: "research", ID: "01SUB"}, "session:01SUB"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

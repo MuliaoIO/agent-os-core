@@ -84,7 +84,7 @@ func TestParseAndDispatchIllegalAddress(t *testing.T) {
 	for _, field := range []string{"from", "to"} {
 		t.Run(field, func(t *testing.T) {
 			req := []byte(`{"v":2,"kind":"ping","id":"01HK7","ts":"2026-04-30T15:00:00.000Z","` + field +
-				`":{"channel":{"channel":"telegram","channel_id":"1"},"session":{"owner":"yun"}},"payload":{}}`)
+				`":{"channel":{"channel":"telegram","channel_id":"1"},"session":{"owner":"alice"}},"payload":{}}`)
 			got, _ := parseAndDispatch(context.Background(), req, refuseDispatch(t))
 			if got.Kind != envelope.KindError {
 				t.Fatalf("kind = %q, want error", got.Kind)

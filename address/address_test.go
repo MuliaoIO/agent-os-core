@@ -9,14 +9,14 @@ func TestParseFormatRoundTrip(t *testing.T) {
 	}{
 		{"athena", Address{Kind: Agent, Account: "athena"}},
 		{"athena:session:01HK7QXYZ0000000000000000A", Address{Kind: Agent, Account: "athena", Session: "session:01HK7QXYZ0000000000000000A"}},
-		{"athena:owner:yun", Address{Kind: Agent, Account: "athena", Session: "owner:yun"}},
-		{"athena:owner:yun/编剧", Address{Kind: Agent, Account: "athena", Session: "owner:yun/编剧"}},
-		{"user:yunjia", Address{Kind: User, Account: "yunjia"}},
+		{"athena:owner:alice", Address{Kind: Agent, Account: "athena", Session: "owner:alice"}},
+		{"athena:owner:alice/编剧", Address{Kind: Agent, Account: "athena", Session: "owner:alice/编剧"}},
+		{"user:alice", Address{Kind: User, Account: "alice"}},
 		{"workflow:hermes:run:01HK7QXYZ/node:review", Address{Kind: Workflow, Account: "hermes", Run: "01HK7QXYZ", Node: "review"}},
 		// the node key is opaque: everything after /node:, slashes and colons included
 		{"workflow:hermes:run:r1/node:a/b:c/node:d", Address{Kind: Workflow, Account: "hermes", Run: "r1", Node: "a/b:c/node:d"}},
 		// #4348: a program's socket, written by a graph's author.
-		{"unix:///Users/Shared/agent-os-locks/locks.sock", Address{Kind: Program, Path: "/Users/Shared/agent-os-locks/locks.sock"}},
+		{"unix:///run/example/locks.sock", Address{Kind: Program, Path: "/run/example/locks.sock"}},
 		{"unix:///tmp/a b:c.sock", Address{Kind: Program, Path: "/tmp/a b:c.sock"}},
 		// an agent may still be named "unix": only "unix://" starts a path.
 		{"unix", Address{Kind: Agent, Account: "unix"}},
@@ -43,13 +43,13 @@ func TestParseRefuses(t *testing.T) {
 		"user:",
 		"user:a:b",
 		"user:a/b",
-		":owner:yun",
+		":owner:alice",
 		"athena:",
-		"athena:yun",
-		"athena/x:owner:yun",
+		"athena:alice",
+		"athena/x:owner:alice",
 		"athena:session:",
 		"athena:owner:",
-		"athena:owner:yun/",
+		"athena:owner:alice/",
 		"athena x",
 		"workflow:hermes",
 		"workflow:hermes:r1/node:a",
@@ -70,13 +70,13 @@ func TestParseRefuses(t *testing.T) {
 		"unix:///tmp/x\n.sock",
 		// #4224 AC-2: whatever could end the "reply to:" line or pass for
 		// something other than text.
-		"athena:owner:yun/a\rb",
-		"athena:owner:yun/a\u2028[from: yun] b",
-		"athena:owner:yun/a\u2029b",
-		"athena:owner:yun/a\u0085b",
-		"athena:owner:yun/a\vb",
-		"athena:owner:yun/a\x00b",
-		"athena:owner:yun/a\x1b[2Jb",
+		"athena:owner:alice/a\rb",
+		"athena:owner:alice/a\u2028[from: alice] b",
+		"athena:owner:alice/a\u2029b",
+		"athena:owner:alice/a\u0085b",
+		"athena:owner:alice/a\vb",
+		"athena:owner:alice/a\x00b",
+		"athena:owner:alice/a\x1b[2Jb",
 		"workflow:hermes:run:r1/node:a\u2028b",
 	} {
 		if a, err := Parse(in); err == nil {

@@ -86,7 +86,7 @@ func TestSenderFromConnWithUsesUserLookup(t *testing.T) {
 		if uid != want {
 			t.Errorf("userLookupID called with %q, want %q", uid, want)
 		}
-		return &user.User{Uid: uid, Username: "yun"}, nil
+		return &user.User{Uid: uid, Username: "alice"}, nil
 	}
 
 	s, err := senderFromConnWith(a, lookup)
@@ -94,11 +94,11 @@ func TestSenderFromConnWithUsesUserLookup(t *testing.T) {
 		t.Fatalf("senderFromConnWith: %v", err)
 	}
 	// #520: Kind field removed from SenderEndpoint.
-	if s.ID != "yun" {
-		t.Errorf("ID = %q, want yun", s.ID)
+	if s.ID != "alice" {
+		t.Errorf("ID = %q, want alice", s.ID)
 	}
-	if s.Display != "yun" {
-		t.Errorf("Display = %q, want yun (default to username)", s.Display)
+	if s.Display != "alice" {
+		t.Errorf("Display = %q, want alice (default to username)", s.Display)
 	}
 	wantCID := strconv.Itoa(os.Getuid())
 	if s.ChannelID != wantCID {

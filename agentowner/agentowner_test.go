@@ -66,7 +66,7 @@ func writeRaw(t *testing.T, agent, body string) {
 
 func TestRecordRoundTrip(t *testing.T) {
 	useTempDir(t)
-	if err := Write("hermes", Record{UID: 4242, HasUID: true, Owner: "yun"}); err != nil {
+	if err := Write("hermes", Record{UID: 4242, HasUID: true, Owner: "alice"}); err != nil {
 		t.Fatal(err)
 	}
 	fi, err := os.Stat(Path("hermes"))
@@ -74,11 +74,11 @@ func TestRecordRoundTrip(t *testing.T) {
 		t.Fatalf("record mode = %v, %v; want 0644", fi, err)
 	}
 	raw, _ := os.ReadFile(Path("hermes"))
-	if string(raw) != "uid=4242\nowner=yun\n" {
+	if string(raw) != "uid=4242\nowner=alice\n" {
 		t.Errorf("record = %q", raw)
 	}
 	rec, err := Read("hermes")
-	if err != nil || rec != (Record{UID: 4242, HasUID: true, Owner: "yun"}) {
+	if err != nil || rec != (Record{UID: 4242, HasUID: true, Owner: "alice"}) {
 		t.Errorf("Read = %+v, %v", rec, err)
 	}
 	// No temp file left behind.
@@ -96,9 +96,9 @@ func TestRecordRead(t *testing.T) {
 		err        string
 	}{
 		{"old mark, no owner", "uid=7\n", Record{UID: 7, HasUID: true}, ""},
-		{"any order, unknown keys", "note=x\nowner=yun\n\nuid=7\nwhatever\n", Record{UID: 7, HasUID: true, Owner: "yun"}, ""},
-		{"owner only", "owner=yun\n", Record{Owner: "yun"}, ""},
-		{"two owners", "uid=7\nowner=yun\nowner=mallory\n", Record{}, "more than one owner"},
+		{"any order, unknown keys", "note=x\nowner=alice\n\nuid=7\nwhatever\n", Record{UID: 7, HasUID: true, Owner: "alice"}, ""},
+		{"owner only", "owner=alice\n", Record{Owner: "alice"}, ""},
+		{"two owners", "uid=7\nowner=alice\nowner=mallory\n", Record{}, "more than one owner"},
 		{"empty owner", "uid=7\nowner=\n", Record{}, "account name"},
 		{"bad uid", "uid=x\n", Record{}, "does not hold a uid"},
 		{"two uids", "uid=7\nuid=8\n", Record{}, "more than one uid"},
@@ -153,7 +153,7 @@ func TestRecordUntrusted(t *testing.T) {
 			if err := os.Chmod(filepath.Dir(seam.Dir), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			if err := Write("hermes", Record{UID: 1, HasUID: true, Owner: "yun"}); err != nil {
+			if err := Write("hermes", Record{UID: 1, HasUID: true, Owner: "alice"}); err != nil {
 				t.Fatal(err)
 			}
 			c.setup(t)
@@ -175,7 +175,7 @@ func TestRecordUntrusted(t *testing.T) {
 func TestRemoveAndNames(t *testing.T) {
 	useTempDir(t)
 	for _, n := range []string{"a", "b"} {
-		if err := Write(n, Record{Owner: "yun"}); err != nil {
+		if err := Write(n, Record{Owner: "alice"}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -201,7 +201,7 @@ func fakeDirectory() Directory {
 		"root":   {Username: "root", Uid: "0", Gid: "0"},
 		"toor":   {Username: "toor", Uid: "0", Gid: "20"},      // another name for uid 0
 		"hermes": {Username: "hermes", Uid: "601", Gid: "601"}, // the agent itself
-		"yun":    {Username: "yun", Uid: "501", Gid: "20"},     // in hermes as a member
+		"alice":  {Username: "alice", Uid: "501", Gid: "20"},   // in hermes as a member
 		"prim":   {Username: "prim", Uid: "502", Gid: "601"},   // hermes is its primary group
 		"talker": {Username: "talker", Uid: "503", Gid: "20"},  // only in agents
 		"athena": {Username: "athena", Uid: "602", Gid: "602"}, // another agent
@@ -209,7 +209,7 @@ func fakeDirectory() Directory {
 		"broken": {Username: "broken", Uid: "504", Gid: "20"},  // its groups cannot be read
 	}
 	supp := map[string][]string{
-		"yun":    {"20", "601", "700"},
+		"alice":  {"20", "601", "700"},
 		"talker": {"20", "700"},
 		"athena": {"602", "700"},
 		"helper": {"603", "601", "700"},
@@ -245,12 +245,12 @@ func TestMayManage(t *testing.T) {
 		{"root", "hermes", true, false},
 		{"toor", "hermes", true, false},
 		{"hermes", "hermes", true, false},
-		{"yun", "hermes", true, false},
+		{"alice", "hermes", true, false},
 		{"prim", "hermes", true, false},
 		{"helper", "hermes", true, false}, // another agent its group lists
 		{"talker", "hermes", false, false},
 		{"athena", "hermes", false, false},
-		{"yun", "no-group", false, false}, // no group of its name: root and itself only
+		{"alice", "no-group", false, false}, // no group of its name: root and itself only
 		{"no-group", "no-group", true, false},
 		{"nobody-here", "hermes", false, true},
 		{"broken", "hermes", false, true},
@@ -268,7 +268,7 @@ func TestMayManage(t *testing.T) {
 func TestMayManageGroupLookupFails(t *testing.T) {
 	d := fakeDirectory()
 	d.Group = func(string) (*user.Group, error) { return nil, errors.New("opendirectoryd did not answer") }
-	if ok, err := d.MayManage("yun", "hermes"); ok || err == nil {
+	if ok, err := d.MayManage("alice", "hermes"); ok || err == nil {
 		t.Errorf("MayManage = %v, %v; want false with an error", ok, err)
 	}
 }
@@ -291,10 +291,10 @@ func TestMayManageSystem(t *testing.T) {
 
 func TestRefusal(t *testing.T) {
 	useTempDir(t)
-	if err := Write("hermes", Record{UID: 1, HasUID: true, Owner: "yun"}); err != nil {
+	if err := Write("hermes", Record{UID: 1, HasUID: true, Owner: "alice"}); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := Refusal("hermes", "photo"), "Only people who manage hermes can change its photo. Ask its owner, yun."; got != want {
+	if got, want := Refusal("hermes", "photo"), "Only people who manage hermes can change its photo. Ask its owner, alice."; got != want {
 		t.Errorf("with an owner:\n got %q\nwant %q", got, want)
 	}
 	if err := Write("hermes", Record{UID: 1, HasUID: true}); err != nil {
@@ -318,7 +318,7 @@ func TestWriteMakesReadableDirsUnderUmask077(t *testing.T) {
 	}
 	old := syscall.Umask(0o077)
 	t.Cleanup(func() { syscall.Umask(old) })
-	if err := Write("hermes", Record{UID: 1, HasUID: true, Owner: "yun"}); err != nil {
+	if err := Write("hermes", Record{UID: 1, HasUID: true, Owner: "alice"}); err != nil {
 		t.Fatal(err)
 	}
 	for _, d := range []string{filepath.Dir(seam.Dir), seam.Dir} {

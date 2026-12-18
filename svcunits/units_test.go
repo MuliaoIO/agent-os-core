@@ -178,7 +178,7 @@ func TestSystemdDropInTemplates(t *testing.T) {
 	if err != nil || len(got) != 2 || filepath.Base(got[0]) != "10-a.conf.tmpl" || filepath.Base(got[1]) != "20-b.conf.tmpl" {
 		t.Fatalf("got %v, %v", got, err)
 	}
-	if d := u.SystemdDropInDir("yun"); d != "/etc/systemd/system/svc@yun.service.d" {
+	if d := u.SystemdDropInDir("alice"); d != "/etc/systemd/system/svc@alice.service.d" {
 		t.Errorf("drop-in dir %s", d)
 	}
 	if got, err := (Units{Program: "other", BinDir: bin}).SystemdDropInTemplates(); err != nil || got != nil {

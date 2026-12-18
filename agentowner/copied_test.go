@@ -57,10 +57,10 @@ func TestAskNotCopied(t *testing.T) {
 	if got := Ask("hermes"); got != "This machine's agent records have not been copied to the new place yet; see `agentctl agent status --all`." {
 		t.Errorf("not copied: %q", got)
 	}
-	if err := Write("hermes", Record{Owner: "yun"}); err != nil {
+	if err := Write("hermes", Record{Owner: "alice"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := Ask("hermes"); got != "Ask its owner, yun." {
+	if got := Ask("hermes"); got != "Ask its owner, alice." {
 		t.Errorf("not copied, record there: %q", got)
 	}
 	if err := Remove("hermes"); err != nil {

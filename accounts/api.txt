@@ -13,19 +13,16 @@ func (ExecAs) Run(string, ...string) (string, int, error)
 func (Signaled) Error() string
 func AddUserToGroup(Runner, string, string, string) (int, error)
 func CommandAs(string, int, int, ...string) *exec.Cmd
-func DarwinUserIDs(Runner, string) (int, int, error)
 func DsclValues(Runner, string, string) ([]string, error)
 func EnsureGroup(Runner, string, string) (int, error)
 func ExitCode(error) (int, error)
 func GroupAddArgv(string, string, string) []string
 func GroupExists(Runner, string, string) bool
-func HomeDir(Runner, string, string) string
 func Lookup(Runner, string, string) (Account, error)
 func LookupHere(string) (Account, error)
 func LookupRecord(string) (Account, error)
 func ProcessesStarted() int64
 func SelfAs(int, int, ...string) (*exec.Cmd, error)
-func UIDGID(Runner, string, string) (int, int, bool)
 func UserExists(Runner, string) bool
 func UserInGroup(Runner, string, string, string) (bool, error)
 func UserRecordExists(Runner, string, string) bool

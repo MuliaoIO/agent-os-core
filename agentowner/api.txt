@@ -1,0 +1,34 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+field Directory.Group func(name string) (*user.Group, error)
+field Directory.GroupIDs func(*user.User) ([]string, error)
+field Directory.User func(name string) (*user.User, error)
+field Record.HasUID bool
+field Record.Owner string
+field Record.UID int
+func (*ProblemLog) Note(string, func(error))
+func (Directory) Agents() ([]string, error)
+func (Directory) HasAgent(string) (bool, error)
+func (Directory) MayManage(string, string) (bool, error)
+func Agents() ([]string, error)
+func Ask(string) string
+func CheckTree(string) error
+func CopyRecovery() string
+func Dir() string
+func MayManage(string, string) (bool, error)
+func Names() []string
+func NotCopied() (bool, error)
+func NotCopiedText() string
+func OldDir() string
+func OwnerLine(string) string
+func Path(string) string
+func Read(string) (Record, error)
+func Refusal(string, string) string
+func Remove(string) error
+func SetCommand(string) string
+func System() Directory
+func Unreadable(string, error) string
+func Write(string, Record) error
+type Directory struct
+type ProblemLog struct
+type Record struct
+var ErrNoPlace error

@@ -1,0 +1,34 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+const DefaultPlistDir untyped string = "/Library/LaunchDaemons"
+const DefaultUnitDir untyped string = "/etc/systemd/system"
+const TemplateSubdir untyped string = "../share/agent-os/templates"
+field TemplateValues.BinDir string
+field TemplateValues.Group string
+field TemplateValues.Home string
+field TemplateValues.LogDir string
+field TemplateValues.User string
+field Units.BinDir string
+field Units.PlistDir string
+field Units.Program string
+field Units.Template string
+field Units.UnitDir string
+func (Units) Accounts(string) ([]string, error)
+func (Units) Has(string, string) (bool, error)
+func (Units) Label(string) (string, error)
+func (Units) LabelPrefix() (string, error)
+func (Units) PlistPath(string) (string, error)
+func (Units) SystemdDropInDir(string) string
+func (Units) SystemdDropInTemplates() ([]string, error)
+func (Units) SystemdTemplate() string
+func (Units) SystemdUnit(string) string
+func (Units) TemplatePath() (string, error)
+func CheckShellQuoting([]byte) error
+func FindTemplate(string, string) (string, error)
+func For(string) Units
+func LabelPrefix([]byte) (string, error)
+func PlistLabel([]byte) (string, error)
+func RenderPlist([]byte, TemplateValues) ([]byte, string, error)
+func RenderSystemd([]byte, TemplateValues) ([]byte, error)
+type TemplateValues struct
+type Units struct
+var ErrTemplate error

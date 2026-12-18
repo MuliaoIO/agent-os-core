@@ -1,0 +1,9 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+const EX_CONFIG untyped int = 78
+const EX_DATAERR untyped int = 65
+const EX_IOERR untyped int = 74
+const EX_NOPERM untyped int = 77
+const EX_SOFTWARE untyped int = 70
+const EX_TEMPFAIL untyped int = 75
+const EX_UNAVAILABLE untyped int = 69
+const EX_USAGE untyped int = 64

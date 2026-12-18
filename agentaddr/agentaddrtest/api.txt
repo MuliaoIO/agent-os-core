@@ -1,0 +1,6 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+func AddRealSocketRootForTest(testing.TB, string)
+func AllowRealPathComputation(testing.TB)
+func KeepResolvers() func()
+func SwapAgentHome(func(name string) (string, error)) func()
+func SwapResolver(func(name string) (string, error)) func()

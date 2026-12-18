@@ -1,0 +1,157 @@
+# Core's own CI (checklist §3.1). In MuliaoIO/agent-os this file sits at
+# core/.github/workflows/ and GitHub does not run it: there job `core` of
+# the root ci.yml checks the nested module. It runs once step A2 of the
+# split has moved core/ into MuliaoIO/agent-os-core, where it is the
+# repository's .github/. Everything here reads this tree only.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  # A draft runs nothing (as in agent-os, 12-06): the jobs' `if` skips it,
+  # and marking it ready starts the round.
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint
+    if: ${{ github.event.pull_request.draft != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: |
+          out=$(gofmt -l $(find . -name '*.go' -not -path '*/testdata/*'))
+          if [ -n "$out" ]; then
+            echo "::error::gofmt-dirty files (run 'gofmt -w .'):"
+            echo "$out"
+            exit 1
+          fi
+
+      - name: go vet (linux and darwin)
+        run: |
+          GOOS=linux go vet ./...
+          GOOS=darwin go vet ./...
+
+      - name: go mod tidy -diff
+        run: go mod tidy -diff
+
+      # What Core builds in, tests included, both systems: the standard
+      # library, this module and golang.org/x/sys; go.mod requires no
+      # github.com/MuliaoIO module but its own nested ones (testkit).
+      - name: Core links only the standard library, itself and x/sys
+        run: bash .github/ci/deps.sh golang.org/x/sys
+
+      # A test that reads outside its package must be named TestRepo_
+      # (.github/ci/repo-wide.py; --all: the packages sit at the top).
+      - name: TestRepo_ names (repo-wide.py check --all)
+        run: python3 .github/ci/repo-wide.py check --all .
+
+      # Each public package's api.txt lists what it exports
+      # (tools/apisnap). A stale one is red here: rewrite it with
+      # `go run ./tools/apisnap` and commit, so the change to the exported
+      # surface shows in the PR's diff. A PR whose api.txt gains a line
+      # says in its body why the export belongs to Core: the approval
+      # check reads the body, not this job.
+      - name: api.txt matches the exported API (tools/apisnap -check)
+        run: go run ./tools/apisnap -check
+
+      # The wall-clock gate comes with the PR that moves wallclockscan into
+      # tools/ (its baseline here starts empty).
+
+  test:
+    name: test (${{ matrix.os }})
+    if: ${{ github.event.pull_request.draft != true }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      # The repo-wide tests on their own, so a red one reads as what it is:
+      # the socket scan, the credential scan, the docs/wire samples, the
+      # envelope's kernel kinds and types.
+      - name: go test -run '^TestRepo_'
+        run: go test -count=1 -run '^TestRepo_' ./...
+
+      - name: go test (the rest)
+        run: go test -count=1 -skip '^TestRepo_' ./...
+
+      - name: go test -race
+        run: go test -race -count=1 ./...
+
+      # The tests that skip unless run as root, as root (a hosted runner
+      # has sudo without a password). Linux only: the agentowner one makes
+      # its registry at /, which macOS keeps read-only. A skip would read as
+      # a pass, so the step wants the test's own PASS line. Last in the job:
+      # root may leave files in the module cache the runner owns.
+      - name: the tests that need root (agentowner, linux)
+        if: ${{ runner.os == 'Linux' }}
+        run: |
+          rc=0
+          out=$(sudo -E env "PATH=$PATH" go test -count=1 -v -run '^TestRegistryRealStatAsRoot$' ./agentowner/ 2>&1) || rc=$?
+          echo "$out"
+          [ "$rc" = 0 ] || exit "$rc"
+          grep -q '^--- PASS: TestRegistryRealStatAsRoot ' <<<"$out" || {
+            echo "::error::TestRegistryRealStatAsRoot did not pass as root (skipped, or not run)"
+            exit 1
+          }
+
+  # testkit/ is a module of its own (github.com/MuliaoIO/agent-os-core/testkit,
+  # tagged testkit/vX.Y.Z; checklist §1.8): the module's ./... above does
+  # not reach it. The standard library only; its exported API is held to
+  # api.txt like Core's. While it holds no package yet, vet and test have
+  # nothing to run.
+  testkit:
+    name: testkit
+    if: ${{ github.event.pull_request.draft != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: testkit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: testkit/go.mod
+
+      - name: go mod tidy -diff
+        run: go mod tidy -diff
+
+      - name: testkit links only the standard library and itself
+        run: bash ../.github/ci/deps.sh
+
+      - name: go vet (linux and darwin) and go test
+        run: |
+          if [ -z "$(go list ./...)" ]; then
+            echo "testkit holds no package yet: nothing to vet or test"
+            exit 0
+          fi
+          GOOS=linux go vet ./...
+          GOOS=darwin go vet ./...
+          go test -count=1 ./...
+          go test -race -count=1 ./...
+
+      - name: api.txt matches the exported API (tools/apisnap -check testkit)
+        working-directory: .
+        run: go run ./tools/apisnap -check testkit

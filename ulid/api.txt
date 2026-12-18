@@ -1,0 +1,9 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+const Length untyped int = 26
+func Alphabet() string
+func Derive(time.Time, string) string
+func MustNew() string
+func MustNewAt(time.Time) string
+func New() (string, error)
+func Parse(string) (string, error)
+func Time(string) (time.Time, error)

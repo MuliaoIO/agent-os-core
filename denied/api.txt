@@ -1,0 +1,6 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+func DialingAgent(io.Writer, string, string)
+func DirAdvice(string, string) string
+func GroupAddCommand(string, string) string
+func ProcessGroups() ([]uint32, error)
+func Report(io.Writer, string)

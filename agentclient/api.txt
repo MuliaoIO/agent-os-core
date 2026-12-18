@@ -1,0 +1,109 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+const StateConnected untyped string = "connected"
+const StateNotTaken untyped string = "not taken"
+const StateUnreachable untyped string = "unreachable"
+field AgentRejectedError.Class envelope.ErrorClass
+field AgentRejectedError.Code envelope.ErrorCode
+field AgentRejectedError.Message string
+field Answer.Files []*os.File
+field Answer.Name string
+field Answer.V int
+field Answer.Value json.RawMessage
+field DoCall.Appends bool
+field DoCall.Args any
+field DoCall.Files []*os.File
+field DoCall.ID string
+field DoCall.Name string
+field DoCall.Until time.Time
+field DoCall.V int
+field Follow.Items <-chan Item
+field Follow.OK envelope.FollowOKPayload
+field FollowCall.Args any
+field FollowCall.From string
+field FollowCall.Limit int
+field FollowCall.Name string
+field FollowCall.UntilEnd bool
+field FollowCall.V int
+field GetCall.Args any
+field GetCall.Name string
+field GetCall.V int
+field GetCall.Wait time.Duration
+field Item.Cursor string
+field Item.Gap bool
+field Item.Item json.RawMessage
+field Item.Ts string
+field NotSentError.Err error
+field PartialWriteError.Total int
+field PartialWriteError.Written int
+func (*AgentRejectedError) Error() string
+func (*AgentRejectedError) Is(error) bool
+func (*AgentRejectedError) RejectedClass() envelope.ErrorClass
+func (*Client) Close() error
+func (*Client) Do(context.Context, DoCall) (Answer, error)
+func (*Client) Get(context.Context, GetCall) (Answer, error)
+func (*Follow) Ack(string) error
+func (*Follow) Cancel() error
+func (*Follow) Close() error
+func (*Follow) Wait() (*envelope.FollowEndPayload, error)
+func (*NotSentError) Error() string
+func (*NotSentError) Unwrap() error
+func (*PartialWriteError) Error() string
+func (*StateSender) Close() error
+func (*StateSender) Send(string, json.RawMessage, time.Duration) error
+func (Answer) Close()
+func (Answer) Decode(any) error
+func CheckPeer(net.Conn, string, uint32) error
+func Dial(context.Context, string) (*Client, error)
+func Do(context.Context, string, DoCall) (Answer, error)
+func Get(context.Context, string, GetCall) (Answer, error)
+func IsCutOff(error) bool
+func IsNotSent(error) bool
+func Names(context.Context, string) (envelope.NamesValue, error)
+func NewStateSender(string, *envelope.Address, ...StateOption) *StateSender
+func ReadEnvelopeLine(io.Reader, int) ([]byte, error)
+func Request(context.Context, string, envelope.Envelope) (envelope.Envelope, error)
+func RequestLongRead(context.Context, string, envelope.Envelope, time.Duration) (envelope.Envelope, error)
+func RequestOnce(context.Context, string, envelope.Envelope, time.Time) (envelope.Envelope, error)
+func RequestOnceOn(context.Context, net.Conn, envelope.Envelope, time.Time) (envelope.Envelope, error)
+func SendOnce(context.Context, string, envelope.Envelope, time.Time) (envelope.Envelope, error)
+func SendOnceOn(context.Context, net.Conn, envelope.Envelope, time.Time) (envelope.Envelope, error)
+func StartFollow(context.Context, string, FollowCall) (*Follow, error)
+func StateEnvelope(*envelope.Address, string, json.RawMessage, time.Duration) (envelope.Envelope, error)
+func WithClock(func() time.Time) StateOption
+func WithDialTimeout(context.Context, time.Duration) context.Context
+func WithOnState(func(state string, err error)) StateOption
+func WithPeerUID(context.Context, uint32) context.Context
+func WithPeerUIDOf(func() (uint32, error)) StateOption
+func WithRedial(StateBackoff) StateOption
+func WithResolve(func() (string, error)) StateOption
+method StateBackoff.Next() time.Duration
+method StateBackoff.Reset()
+type AgentRejectedError struct
+type Answer struct
+type Client struct
+type DoCall struct
+type Follow struct
+type FollowCall struct
+type GetCall struct
+type Item struct
+type NotSentError struct
+type PartialWriteError struct
+type StateBackoff interface
+type StateOption func(*StateSender)
+type StateSender struct
+var ErrAgentRejected error
+var ErrAgentUnreachable error
+var ErrEnvelopeLineTooLong error
+var ErrHandOverKind error
+var ErrNoAnswer error
+var ErrProtocol error
+var ErrStateClosed error
+var ErrStateWaiting error
+var ErrTransport error
+var ErrWrongPeer error
+var StateAnswerBudget time.Duration
+var StateDialBudget time.Duration
+var StateRedialMax time.Duration
+var StateRedialMin time.Duration
+var StateUnknownWait time.Duration
+var StateWriteBudget time.Duration

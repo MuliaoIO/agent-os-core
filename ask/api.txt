@@ -1,0 +1,50 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+const RoleManager Role = 1
+const RoleOwner Role = 2
+const RolePeer Role = 0
+field Answer.Files []*os.File
+field Answer.Value any
+field Call.Args json.RawMessage
+field Call.Env envelope.Envelope
+field Call.Files []*os.File
+field Call.Name string
+field Call.Role Role
+field Call.V int
+field Conn.OnIdle func()
+field Error.Code envelope.ErrorCode
+field Error.Message string
+func (*Conn) Active() int
+func (*Conn) Close()
+func (*Conn) Handle(context.Context, context.Context, envelope.Envelope, []*os.File) error
+func (*Error) Error() string
+func (*Registry) All() []envelope.NameInfo
+func (*Registry) Do(envelope.NameInfo, DoFunc)
+func (*Registry) Follow(envelope.NameInfo, FollowFunc, func(ctx context.Context, c Call, cursor string))
+func (*Registry) Get(envelope.NameInfo, GetFunc)
+func (*Registry) Info(string) (envelope.NameInfo, bool)
+func (*Registry) Names(Role) envelope.NamesValue
+func (*Registry) NewConn(*wireconn.Writer) *Conn
+func (*Registry) Serve(context.Context, envelope.Envelope, []*os.File) (envelope.Envelope, []*os.File)
+func (*Registry) SetLogf(func(format string, args ...any), time.Duration)
+func (*Registry) SetRefusal(func(ctx context.Context, info envelope.NameInfo) string)
+func (*Stream) Dropped()
+func (*Stream) End(envelope.FollowEndPayload)
+func (*Stream) Gap(string, string)
+func (*Stream) Item(string, any) error
+func (*Stream) OK(string, json.RawMessage) error
+func (*Stream) OKValue(string, json.RawMessage, any) error
+func (Call) DecodeArgs(any) error
+func ConnGone(context.Context) <-chan struct{}
+func Errorf(envelope.ErrorCode, string, ...any) *Error
+func HoldConn(context.Context) (func(), bool)
+func New(func(ctx context.Context) Role) *Registry
+type Answer struct
+type Call struct
+type Conn struct
+type DoFunc func(ctx context.Context, c Call) (Answer, error)
+type Error struct
+type FollowFunc func(ctx context.Context, c Call, f envelope.FollowPayload, s *Stream) error
+type GetFunc func(ctx context.Context, c Call) (Answer, error)
+type Registry struct
+type Role int
+type Stream struct

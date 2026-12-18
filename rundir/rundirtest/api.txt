@@ -1,0 +1,4 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+func Bases() (string, string)
+func SwapBases(string, string) func()
+func SwapDarwinBase(string) func()

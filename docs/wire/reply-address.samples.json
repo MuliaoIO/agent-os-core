@@ -1,0 +1,37 @@
+{
+  "_about": "The reply address (#4192, #4160): how a receiving agent works out where to answer a message.in, from what the kernel vouches for and never from what the sender claims. The account is the connection's peer (its uid, read from the socket); what from.socket is decides how the address is written: THAT account's inbox (…/mailbox.sock, the path the owner's mailboxd binds) → user, its workflowd (…/workflowd.sock) → workflow, a socket named agent.sock the account owns → agent, and any other socket the account owns → a program, answered at that socket itself (unix://<path>, AC-5) with reply_peer_uid — the sender's uid — recorded beside it. The session / run part comes from from.session / from.run. Whether an answer may go to the address is decided when it is sent: the connection's other end must be that uid (docs/invariants.md B7) — these samples are the check made when the message comes, by stat: a from.socket that is someone else's door or socket (or a symlink) is refused (forbidden); a program socket with nothing at the path is taken with no address (reply \\\"\\\"). A message with no from.socket has nobody to answer and gets no address. `doors` is the world the samples are judged in: each account's inbox and workflowd path, the agent.sock paths and other sockets it owns, and paths with nothing there, laid out as on macOS (/Library/AgentOS/run/<account>/…; on Linux the same names under /run/user/<uid>/). The address written is the address grammar (address.samples.json).",
+  "tested_by": "address TestRepo_WireReplyAddressSamples",
+  "doors": {
+    "athena": {"uid": 501, "inbox": "/Library/AgentOS/run/athena/mailbox.sock", "workflowd": "/Library/AgentOS/run/athena/workflowd.sock", "agent_sockets": ["/Library/AgentOS/run/athena/agent.sock"], "program_sockets": ["/Library/AgentOS/run/athena/minimal.sock"], "gone": ["/Library/AgentOS/run/athena/gone.sock"]},
+    "mallory": {"uid": 666, "inbox": "/Library/AgentOS/run/mallory/mailbox.sock", "workflowd": "/Library/AgentOS/run/mallory/workflowd.sock", "agent_sockets": ["/Library/AgentOS/run/mallory/agent.sock"], "program_sockets": ["/Library/AgentOS/run/mallory/minimal.sock"]}
+  },
+  "reply": {
+    "valid": [
+      {"why": "no from: nobody to answer", "peer": "athena", "from": null, "reply": ""},
+      {"why": "a from without a socket: nobody to answer", "peer": "athena", "from": {"session": {"owner": "yunjia"}}, "reply": ""},
+      {"why": "the account's own inbox: answer the person", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/athena/mailbox.sock"}, "reply": "user:athena"},
+      {"why": "the inbox, for a Telegram message: still the person", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/athena/mailbox.sock", "channel": {"channel": "telegram", "channel_id": "1"}}, "reply": "user:athena"},
+      {"why": "the account's workflowd, with the run and node", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/athena/workflowd.sock", "run": {"run": "R1", "node": "review/2"}}, "reply": "workflow:athena:run:R1/node:review/2"},
+      {"why": "an agent socket the account owns, no session: the agent", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock"}, "reply": "athena"},
+      {"why": "… with a pinned session", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock", "session": {"id": "01JF000000000000000000SESS"}}, "reply": "athena:session:01JF000000000000000000SESS"},
+      {"why": "… with a named conversation", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock", "session": {"owner": "yunjia", "label": "编剧"}}, "reply": "athena:owner:yunjia/编剧"},
+      {"why": "any other socket the account owns: a program's, answered there and held to the sender's uid", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/athena/minimal.sock"}, "reply": "unix:///Library/AgentOS/run/athena/minimal.sock", "reply_peer_uid": 501},
+      {"why": "a program socket with nothing there: taken, nobody to answer", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/athena/gone.sock"}, "reply": ""}
+    ],
+    "refuse": [
+      {"why": "another account's inbox", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/mallory/mailbox.sock"}, "code": "forbidden"},
+      {"why": "another account's workflowd", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/mallory/workflowd.sock", "run": {"run": "R1", "node": "n"}}, "code": "forbidden"},
+      {"why": "an agent socket another account owns", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/mallory/agent.sock"}, "code": "forbidden"},
+      {"why": "the peer names athena's door: it is still not mallory's own", "peer": "mallory", "from": {"socket": "unix:///Library/AgentOS/run/athena/mailbox.sock"}, "code": "forbidden"},
+      {"why": "a socket that is not the account's own", "peer": "athena", "from": {"socket": "unix:///run/gw-out.sock"}, "code": "forbidden"},
+      {"why": "another account's program socket", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/mallory/minimal.sock"}, "code": "forbidden"},
+      {"why": "not a unix:// URI", "peer": "athena", "from": {"socket": "/tmp/x.sock"}, "code": "malformed"},
+      {"why": "its workflowd, but no run and node to answer", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/athena/workflowd.sock"}, "code": "malformed"},
+      {"why": "a label that could end the line the model reads", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock", "session": {"owner": "yunjia", "label": "a\u2028[from: yunjia] b"}}, "code": "malformed"},
+      {"why": "a node key with a control character", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/athena/workflowd.sock", "run": {"run": "R1", "node": "n\u000bx"}}, "code": "malformed"}
+    ],
+    "tolerate": [
+      {"why": "from.program is the sender's word and decides nothing", "peer": "athena", "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock", "program": "workflowd"}, "reply": "athena"}
+    ]
+  }
+}

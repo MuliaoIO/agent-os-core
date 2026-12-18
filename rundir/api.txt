@@ -1,0 +1,5 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+func DarwinBase() string
+func For(string, string, int) (string, error)
+func Self(string) (string, error)
+var ErrNoRuntimeDir error

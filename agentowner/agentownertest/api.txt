@@ -1,0 +1,6 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+const CopyMark untyped string = ".copied-from-agentctl"
+func SwapDir(string) func()
+func SwapOwnedByRoot(func(fs.FileInfo) bool) func()
+func SwapUser(func(name string) (*user.User, error)) func()
+func Use(testing.TB) string

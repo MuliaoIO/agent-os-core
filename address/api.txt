@@ -1,0 +1,23 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+const Agent Kind = "agent"
+const MaxLabelBytes untyped int = 240
+const Program Kind = "unix"
+const Usage untyped string = "\"<agent>\", \"<agent>:session:<id>\", \"<agent>:owner:<id>[/<label>]\", \"user:<account>\" or \"workflow:<account>:run:<id>/node:<key>\""
+const User Kind = "user"
+const Workflow Kind = "workflow"
+field Address.Account string
+field Address.Kind Kind
+field Address.Node string
+field Address.Path string
+field Address.Run string
+field Address.Session string
+func (Address) String() string
+func Format(Address) string
+func IsWorkflow(string) bool
+func LabelForDisplay(string) string
+func NotText(rune) bool
+func Parse(string) (Address, error)
+func ValidateLabel(string) error
+type Address struct
+type Kind string
+var ErrInvalidLabel error

@@ -1,0 +1,170 @@
+{
+  "_about": "The envelope: one NDJSON line on an Agent OS socket (envelope Envelope, SchemaVersion 2). A receiver decodes the line, checks v, id, kind and the from / to addresses (channel, session and run are mutually exclusive), and answers a line it cannot take with an error envelope whose payload.code is below. Fields a receiver does not know are ignored: a newer sender may add some. `frame` is the frame itself, judged the way an agent's socket does (transport parseFrame); `reads_as` is what the frame is after decoding. `message_payload` is the payload of a message.in (envelope.MessagePayload) with its attachments; `data` is the rule for a message's data (envelope.CheckData, every place that takes data from outside). from.socket is the sender's own socket and says nothing on its own: whether it is believed is the reply-address rule (reply-address.samples.json). `message_lookup` is the payload of a message.lookup (envelope.MessageLookupPayload: decoded, then envelope_id read as a ULID by Minted; the receiver answers a refusal with an error envelope whose code is below), `message_lookup_result` the payload of its answer (envelope.MessageLookupResultPayload) and `pong` the payload of an answer to a ping: the kernel's pid, uptime_ms and seq (envelope.PongPayload). A component may carry more in its pong; those fields are its own, sampled with it (an agent's: internal/agent/api/testdata/pong.samples.json; mailboxd answers a ping with its own payload, internal/mailbox/api PingResult), and a reader that does not know them ignores them. A refusal of an answer has no code: a reader does not answer an answer, it gives up on it. Refusals that depend on what the receiver holds (an unknown kind, a session that is not there, who may send what) are not here.",
+  "tested_by": "transport TestRepo_WireEnvelopeSamples",
+  "frame": {
+    "valid": [
+      {
+        "why": "a ping: no payload worth reading, no addresses",
+        "line": {"v": 2, "kind": "ping", "id": "01JF0000000000000000000001", "ts": "2026-12-14T22:00:00.000Z", "payload": {}}
+      },
+      {
+        "why": "a message.in from an agent's conversation, to an agent's socket",
+        "line": {"v": 2, "kind": "message.in", "id": "01JF0000000000000000000002", "ts": "2026-12-14T22:00:01.000Z",
+                 "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock", "session": {"owner": "yunjia", "label": "架构师"}, "program": "agent"},
+                 "to": {"socket": "unix:///Library/AgentOS/run/jianguo/agent.sock"},
+                 "payload": {"text": "hi"}}
+      },
+      {
+        "why": "an answer: correlation_id is the id of the request it answers",
+        "line": {"v": 2, "kind": "ack", "id": "01JF0000000000000000000003", "correlation_id": "01JF0000000000000000000002", "ts": "2026-12-14T22:00:01.100Z", "payload": {}}
+      },
+      {
+        "why": "an error envelope; an error about a line whose id could not be read has no correlation_id",
+        "line": {"v": 2, "kind": "error", "id": "01JF0000000000000000000004", "ts": "2026-12-14T22:00:01.200Z", "payload": {"code": "malformed", "message": "envelope JSON parse: unexpected end of JSON input"}}
+      },
+      {
+        "why": "from a workflow node: from.run names the run and node",
+        "line": {"v": 2, "kind": "message.in", "id": "01JF0000000000000000000005", "ts": "2026-12-14T22:00:02.000Z",
+                 "from": {"socket": "unix:///Library/AgentOS/run/athena/workflowd.sock", "run": {"run": "01JF00000000000000000000R1", "node": "review/2"}, "program": "workflowd"},
+                 "payload": {"text": "review this"}}
+      },
+      {
+        "why": "from a Telegram chat through the owner's mailboxd: from.channel, and by = who said it",
+        "line": {"v": 2, "kind": "message.in", "id": "01JF0000000000000000000006", "ts": "2026-12-14T22:00:03.000Z",
+                 "from": {"socket": "unix:///Library/AgentOS/run/yunjia/mailbox.sock", "channel": {"channel": "telegram", "channel_id": "12345"}, "program": "mailboxd"},
+                 "by": {"id": "yunjia", "display": "Yun"},
+                 "payload": {"text": "hello"}}
+      },
+      {
+        "why": "a pinned session in from.session (a detached conversation)",
+        "line": {"v": 2, "kind": "message.in", "id": "01JF0000000000000000000007", "ts": "2026-12-14T22:00:04.000Z",
+                 "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock", "session": {"id": "01JF000000000000000000SESS"}},
+                 "payload": {"text": "done"}}
+      },
+      {
+        "why": "a pong: the answer to a ping, correlation_id is the ping's id",
+        "line": {"v": 2, "kind": "pong", "id": "01JF0000000000000000000008", "correlation_id": "01JF0000000000000000000001", "ts": "2026-12-14T22:00:00.010Z", "payload": {"pid": 4242, "uptime_ms": 1200, "seq": 1}}
+      },
+      {
+        "why": "a message.lookup: was the message.in sent under this envelope id stored?",
+        "line": {"v": 2, "kind": "message.lookup", "id": "01JF0000000000000000000009", "ts": "2026-12-14T22:00:05.000Z", "payload": {"envelope_id": "01JF0000000000000000000002"}}
+      },
+      {
+        "why": "a message.lookup.result: correlation_id is the lookup's id",
+        "line": {"v": 2, "kind": "message.lookup.result", "id": "01JF000000000000000000000A", "correlation_id": "01JF0000000000000000000009", "ts": "2026-12-14T22:00:05.010Z", "payload": {"found": true, "session_id": "01JF000000000000000000SESS", "event_id": "01JF0000000000000000EVENT1"}}
+      }
+    ],
+    "refuse": [
+      {"why": "not JSON", "raw": "{\"v\": 2, \"kind\": \"ping\"", "code": "malformed"},
+      {"why": "a field of the wrong type", "line": {"v": "2", "kind": "ping", "id": "01JF0000000000000000000010", "ts": "2026-12-14T22:00:00.000Z", "payload": {}}, "code": "malformed"},
+      {"why": "the version before correlation_id and unix:// addresses", "line": {"v": 1, "kind": "ping", "id": "01JF0000000000000000000011", "ts": "2026-12-14T22:00:00.000Z", "payload": {}}, "code": "unsupported_version"},
+      {"why": "no version at all reads as v 0", "line": {"kind": "ping", "id": "01JF0000000000000000000012", "ts": "2026-12-14T22:00:00.000Z", "payload": {}}, "code": "unsupported_version"},
+      {"why": "a newer version", "line": {"v": 3, "kind": "ping", "id": "01JF0000000000000000000013", "ts": "2026-12-14T22:00:00.000Z", "payload": {}}, "code": "unsupported_version"},
+      {"why": "no id", "line": {"v": 2, "kind": "ping", "ts": "2026-12-14T22:00:00.000Z", "payload": {}}, "code": "malformed"},
+      {"why": "no kind", "line": {"v": 2, "id": "01JF0000000000000000000014", "ts": "2026-12-14T22:00:00.000Z", "payload": {}}, "code": "malformed"},
+      {"why": "from names a session and a channel", "line": {"v": 2, "kind": "message.in", "id": "01JF0000000000000000000015", "ts": "2026-12-14T22:00:00.000Z",
+        "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock", "session": {"owner": "yunjia"}, "channel": {"channel": "telegram", "channel_id": "1"}}, "payload": {"text": "x"}}, "code": "malformed"},
+      {"why": "from names a session and a run", "line": {"v": 2, "kind": "message.in", "id": "01JF0000000000000000000016", "ts": "2026-12-14T22:00:00.000Z",
+        "from": {"session": {"owner": "yunjia"}, "run": {"run": "R1", "node": "n"}}, "payload": {"text": "x"}}, "code": "malformed"},
+      {"why": "to names a channel and a run", "line": {"v": 2, "kind": "message.in", "id": "01JF0000000000000000000017", "ts": "2026-12-14T22:00:00.000Z",
+        "to": {"channel": {"channel": "telegram", "channel_id": "1"}, "run": {"run": "R1", "node": "n"}}, "payload": {"text": "x"}}, "code": "malformed"}
+    ],
+    "tolerate": [
+      {
+        "why": "a field this reader does not know, at the top and inside from",
+        "line": {"v": 2, "kind": "ping", "id": "01JF0000000000000000000020", "ts": "2026-12-14T22:00:00.000Z", "priority": "high",
+                 "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock", "hops": 3}, "payload": {}},
+        "reads_as": {"v": 2, "kind": "ping", "id": "01JF0000000000000000000020", "ts": "2026-12-14T22:00:00.000Z",
+                     "from": {"socket": "unix:///Library/AgentOS/run/athena/agent.sock"}, "payload": {}}
+      },
+      {
+        "why": "a kind this reader does not know still decodes; whether anyone handles it is the receiver's (unknown_kind)",
+        "line": {"v": 2, "kind": "thing.new", "id": "01JF0000000000000000000021", "ts": "2026-12-14T22:00:00.000Z", "payload": {"x": 1}},
+        "reads_as": {"v": 2, "kind": "thing.new", "id": "01JF0000000000000000000021", "ts": "2026-12-14T22:00:00.000Z", "payload": {"x": 1}}
+      },
+      {
+        "why": "no ts and no payload: neither is checked at the frame",
+        "line": {"v": 2, "kind": "ping", "id": "01JF0000000000000000000022"},
+        "reads_as": {"v": 2, "kind": "ping", "id": "01JF0000000000000000000022", "ts": "", "payload": null}
+      }
+    ]
+  },
+  "message_payload": {
+    "valid": [
+      {"why": "text only", "payload": {"text": "hi"}},
+      {
+        "why": "an attachment staged by the sender: name, size, sha256, and what it is",
+        "payload": {"text": "the logs", "attachments": [{"name": "a.log", "size": 1200, "mime": "text/plain", "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08", "original_name": "agent.log", "kind": "document"}]}
+      },
+      {
+        "why": "a photo with its intent; content and not_shown are written by the receiver when it freezes the message, a sender leaves them out",
+        "payload": {"text": "", "attachments": [{"name": "p.jpg", "size": 48213, "mime": "image/jpeg", "sha256": "60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752", "kind": "photo"}]}
+      },
+      {"why": "data: one JSON object next to the text, kept as sent", "payload": {"text": "result", "data": {"ok": true, "n": 12345678901234567890}}}
+    ],
+    "refuse": [
+      {"why": "text is not a string", "payload": {"text": 3}, "code": "malformed"},
+      {"why": "attachments is not a list", "payload": {"text": "x", "attachments": {"name": "a"}}, "code": "malformed"},
+      {"why": "an attachment's size is not a number", "payload": {"text": "x", "attachments": [{"name": "a", "size": "12", "sha256": "00"}]}, "code": "malformed"}
+    ],
+    "tolerate": [
+      {"why": "a field this reader does not know", "payload": {"text": "hi", "lang": "zh"}, "reads_as": {"text": "hi"}},
+      {"why": "an attachment kind this reader does not know is carried as sent", "payload": {"text": "", "attachments": [{"name": "m.glb", "size": 10, "sha256": "00", "kind": "model3d"}]},
+       "reads_as": {"text": "", "attachments": [{"name": "m.glb", "size": 10, "sha256": "00", "kind": "model3d"}]}}
+    ]
+  },
+  "data": {
+    "valid": [
+      {"why": "an object", "data": {"a": 1}},
+      {"why": "an empty object", "data": {}}
+    ],
+    "refuse": [
+      {"why": "an array", "data": [1, 2]},
+      {"why": "a string", "data": "x"},
+      {"why": "a number", "data": 3},
+      {"why": "over 16 KB: the test builds an object one byte over envelope.MaxDataBytes", "data_over_limit": true}
+    ],
+    "tolerate": [
+      {"why": "null is the same as no data at all (HasData false): nothing to check", "data": null}
+    ]
+  },
+  "message_lookup": {
+    "valid": [
+      {"why": "the envelope id of the message.in that was sent and not confirmed", "payload": {"envelope_id": "01JF0000000000000000000002"}}
+    ],
+    "refuse": [
+      {"why": "envelope_id is not a string", "payload": {"envelope_id": 2}, "code": "malformed"},
+      {"why": "envelope_id is not a ULID, so no envelope's id", "payload": {"envelope_id": "msg-2"}, "code": "malformed"},
+      {"why": "no envelope_id", "payload": {}, "code": "malformed"}
+    ],
+    "tolerate": [
+      {"why": "a field this reader does not know", "payload": {"envelope_id": "01JF0000000000000000000002", "session": "01JF000000000000000000SESS"}, "reads_as": {"envelope_id": "01JF0000000000000000000002"}}
+    ]
+  },
+  "message_lookup_result": {
+    "valid": [
+      {"why": "stored: the session and the event id its row has (the ones the ack named)", "payload": {"found": true, "session_id": "01JF000000000000000000SESS", "event_id": "01JF0000000000000000EVENT1"}},
+      {"why": "taken and not yet stored, refused or dropped (a slow write, a voice message being transcribed): ask again later", "payload": {"found": false, "in_flight": true}},
+      {"why": "not stored: no session holds it and it is not on its way, so sending it again makes one copy", "payload": {"found": false}}
+    ],
+    "refuse": [
+      {"why": "found is not a boolean", "payload": {"found": "yes"}},
+      {"why": "session_id is not a string", "payload": {"found": true, "session_id": 7, "event_id": "01JF0000000000000000EVENT1"}}
+    ],
+    "tolerate": [
+      {"why": "a field this reader does not know", "payload": {"found": false, "checked_files": 3}, "reads_as": {"found": false}}
+    ]
+  },
+  "pong": {
+    "valid": [
+      {"why": "a pong: the answerer's pid, how long it has run and how many pings it has had, this one included", "payload": {"pid": 4242, "uptime_ms": 1200, "seq": 1}}
+    ],
+    "refuse": [
+      {"why": "pid is not a number", "payload": {"pid": "4242", "uptime_ms": 1200, "seq": 1}},
+      {"why": "seq is negative", "payload": {"pid": 4242, "uptime_ms": 1200, "seq": -1}}
+    ],
+    "tolerate": [
+      {"why": "a field this reader does not know: a component may add its own (an agent's are in internal/agent/api/testdata/pong.samples.json)", "payload": {"pid": 4242, "uptime_ms": 1200, "seq": 1, "build": "v0.9.0"}, "reads_as": {"pid": 4242, "uptime_ms": 1200, "seq": 1}}
+    ]
+  }
+}

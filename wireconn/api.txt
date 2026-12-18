@@ -1,0 +1,23 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+const WriteTimeout time.Duration = 30000000000
+func (*Reader) Buffered() int
+func (*Reader) Close() error
+func (*Reader) Peek() error
+func (*Reader) ReadEnvelope(int, func([]byte, *envelope.Envelope) error) (envelope.Envelope, []*os.File, []byte, error)
+func (*Reader) ReadLine(int) ([]byte, error)
+func (*Reader) TakeFDs(int) ([]*os.File, error)
+func (*Writer) Conn() net.Conn
+func (*Writer) Write(envelope.Envelope, ...*os.File) error
+func Line(envelope.Envelope) ([]byte, error)
+func NewReader(net.Conn) *Reader
+func NewWriter(net.Conn) *Writer
+func NewWriterTimeout(net.Conn, time.Duration) *Writer
+func WriteEnvelope(net.Conn, envelope.Envelope, ...*os.File) error
+func WriteLine(net.Conn, []byte, ...*os.File) error
+type Reader struct
+type Writer struct
+var ErrLineTooLong error
+var ErrMissingFDs error
+var ErrTooManyFDs error
+var ErrTruncatedControl error
+var ErrUnclaimedFDs error

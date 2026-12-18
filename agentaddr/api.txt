@@ -1,0 +1,21 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+func AgentHome(string) (string, error)
+func DialUnix(string, time.Duration) (net.Conn, error)
+func DialUnixContext(context.Context, string, time.Time) (net.Conn, error)
+func DialUnixgram(string) (net.Conn, error)
+func GuardUnixSocketPath(string)
+func InstallOverrides(PathOverride) func()
+func IsEACCES(error) bool
+func IsTimeout(error) bool
+func ListenUnix(context.Context, string) (net.Listener, error)
+func LooksLikeName(string) bool
+func LookupUID(string) (int, bool)
+func NameProblem(string, func(string) (int, bool), int) string
+func RealPathComputationAllowed() bool
+func SocketPath(string) (string, error)
+func StagingOutboxDir(string) (string, error)
+func SystemUIDCutoff() int
+method PathOverride.Home(string) (string, bool)
+method PathOverride.Socket(string) (string, bool)
+type PathOverride interface
+var ErrNoSuchAgent error

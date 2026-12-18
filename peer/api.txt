@@ -1,0 +1,6 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+field SenderEndpoint.Channel string `json:"-"`
+field SenderEndpoint.ChannelID string `json:"-"`
+field SenderEndpoint.Display string `json:"display,omitempty"`
+field SenderEndpoint.ID string `json:"id"`
+type SenderEndpoint struct

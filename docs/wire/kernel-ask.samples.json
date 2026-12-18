@@ -1,0 +1,58 @@
+{
+  "_about": "The kernel's three ways of asking (KIND-DESIGN S7 1.1–1.5): get / do / follow envelopes and their answers, the names list, error codes with their classes, descriptor counts and the state delivery of a message.in. `valid` lines are what a writer sends; each decodes into its payload type with no field left over. `refuse` lines are asked of a registry that answers one name, `thing.status` (get, v 1 and 2, args {id}, open to owner), and one follow `thing.rows` (does not drop, queue 2); `code` is the error code of the answer. `tolerate` lines carry a field this build does not know; `reads_as` is the payload as read. `error_classes` is every code a reader may meet with the class it acts on; a code not listed is `cancel`. `max_fds_per_envelope` is how many descriptors one envelope may say it carries (Envelope.fds); one that says more is refused and its connection closed. Descriptors ride with the first byte of the envelope that counts them; a receiver reads with recvmsg and takes each envelope's count from the front of its queue (wireconn).",
+  "tested_by": "ask TestRepo_KernelAskSamples",
+  "max_fds_per_envelope": 4,
+  "envelopes": {
+    "valid": [
+      {"why": "get: which name, which version (picked from the names list), the args", "line": {"v": 2, "kind": "get", "id": "01JF0000000000000000000101", "ts": "2026-12-15T00:00:00.000Z", "payload": {"name": "session.status", "v": 1, "args": {"session": "01JF00000000000000000SESS1"}}}},
+      {"why": "get.result: correlation_id is the get's id; value in the name's shape", "line": {"v": 2, "kind": "get.result", "id": "01JF0000000000000000000102", "correlation_id": "01JF0000000000000000000101", "ts": "2026-12-15T00:00:00.010Z", "payload": {"name": "session.status", "v": 1, "value": {"busy": false}}}},
+      {"why": "get.result carrying a file: one descriptor rides with the envelope (fds), described in the value", "line": {"v": 2, "kind": "get.result", "id": "01JF0000000000000000000103", "correlation_id": "01JF0000000000000000000101", "ts": "2026-12-15T00:00:00.010Z", "fds": 1, "payload": {"name": "session.file", "v": 1, "value": {"fd": {"name": "notes.md", "mime": "text/markdown", "size": 1204}}}}},
+      {"why": "do with bytes in (an upload): the descriptor rides with the request", "line": {"v": 2, "kind": "do", "id": "01JF0000000000000000000104", "ts": "2026-12-15T00:00:01.000Z", "fds": 1, "payload": {"name": "session.upload", "v": 1, "args": {"session": "01JF00000000000000000SESS1", "name": "a.png", "size": 3000}}}},
+      {"why": "do.result", "line": {"v": 2, "kind": "do.result", "id": "01JF0000000000000000000105", "correlation_id": "01JF0000000000000000000104", "ts": "2026-12-15T00:00:01.200Z", "payload": {"name": "session.upload", "v": 1, "result": {"path": "files/a.png"}}}},
+      {"why": "follow: from is the provider's own resume position (opaque); empty = from the start", "line": {"v": 2, "kind": "follow", "id": "01JF0000000000000000000106", "ts": "2026-12-15T00:00:02.000Z", "payload": {"name": "session.events", "v": 1, "args": {"session": "01JF00000000000000000SESS1"}, "from": "01JF0000000000000000000ROW"}}},
+      {"why": "a bounded follow: at most limit items up to the current end, then caught_up", "line": {"v": 2, "kind": "follow", "id": "01JF0000000000000000000107", "ts": "2026-12-15T00:00:02.000Z", "payload": {"name": "owner.inbox", "v": 1, "limit": 50, "until_end": true}}},
+      {"why": "follow.ok echoes what was granted", "line": {"v": 2, "kind": "follow.ok", "id": "01JF0000000000000000000108", "correlation_id": "01JF0000000000000000000106", "ts": "2026-12-15T00:00:02.010Z", "payload": {"start": "01JF0000000000000000000ROW", "v": 1, "lossy": false, "args": {"session": "01JF00000000000000000SESS1"}}}},
+      {"why": "follow.item: cursor is the position after this item; never carries a descriptor", "line": {"v": 2, "kind": "follow.item", "id": "01JF0000000000000000000109", "correlation_id": "01JF0000000000000000000106", "ts": "2026-12-15T00:00:02.020Z", "payload": {"cursor": "01JF0000000000000000000RW2", "item": {"kind": "message.in"}}}},
+      {"why": "follow.item after dropped items, on a stream that may drop", "line": {"v": 2, "kind": "follow.item", "id": "01JF0000000000000000000110", "correlation_id": "01JF0000000000000000000106", "ts": "2026-12-15T00:00:02.030Z", "payload": {"cursor": "7", "item": {}, "gap": true}}},
+      {"why": "follow.end with a gap: earliest is where it can go on from, first_id the item to page back from", "line": {"v": 2, "kind": "follow.end", "id": "01JF0000000000000000000111", "correlation_id": "01JF0000000000000000000106", "ts": "2026-12-15T00:00:02.040Z", "payload": {"reason": "gap", "earliest": "01JF0000000000000000000RW5", "first_id": "01JF0000000000000000000RW5"}}},
+      {"why": "follow.end from the reader cancels; correlation_id is the follow's id", "line": {"v": 2, "kind": "follow.end", "id": "01JF0000000000000000000112", "correlation_id": "01JF0000000000000000000106", "ts": "2026-12-15T00:00:03.000Z", "payload": {"reason": "closed"}}},
+      {"why": "follow.ack: the reader processed up to here (a stream that does not drop)", "line": {"v": 2, "kind": "follow.ack", "id": "01JF0000000000000000000113", "correlation_id": "01JF0000000000000000000107", "ts": "2026-12-15T00:00:03.000Z", "payload": {"cursor": "42"}}},
+      {"why": "an error with its class and, for a version not answered, the versions that are", "line": {"v": 2, "kind": "error", "id": "01JF0000000000000000000114", "correlation_id": "01JF0000000000000000000101", "ts": "2026-12-15T00:00:00.010Z", "payload": {"code": "unsupported_version", "message": "session.status v3 is not answered here", "class": "modify", "supported": [1, 2]}}},
+      {"why": "a state: a message.in delivered as a state, about one key, whole, with how long it holds", "line": {"v": 2, "kind": "message.in", "id": "01JF0000000000000000000115", "ts": "2026-12-15T00:00:04.000Z", "payload": {"text": "", "delivery": "state", "state_key": "01JF00000000000000000SESS1", "state": {"active": true}, "state_ttl_ms": 15000}}}
+    ]
+  },
+  "names": {
+    "valid": [
+      {"why": "the names answer: each name, how it is asked, versions, who may ask, and what kind of do / follow it is", "value": {"names": [
+        {"name": "names", "how": "get", "v": [1], "who": "peer"},
+        {"name": "owner.inbox", "how": "follow", "v": [1], "who": "owner", "queue": 500},
+        {"name": "owner.live", "how": "follow", "v": [1], "who": "owner", "lossy": true},
+        {"name": "session.rename", "how": "do", "v": [1], "who": "owner"},
+        {"name": "session.status", "how": "get", "v": [1, 2], "who": "owner"},
+        {"name": "session.upload", "how": "do", "v": [1], "who": "owner", "appends": true}
+      ], "hash": "0123456789abcdef"}}
+    ]
+  },
+  "refuse": [
+    {"why": "a name the receiver does not answer", "line": {"v": 2, "kind": "get", "id": "01JF0000000000000000000201", "ts": "2026-12-15T00:00:00.000Z", "payload": {"name": "thing.nope", "v": 1}}, "code": "unknown_name"},
+    {"why": "a get name asked as a do", "line": {"v": 2, "kind": "do", "id": "01JF0000000000000000000202", "ts": "2026-12-15T00:00:00.000Z", "payload": {"name": "thing.status", "v": 1}}, "code": "unknown_name"},
+    {"why": "a version the receiver does not answer: no quiet downgrade", "line": {"v": 2, "kind": "get", "id": "01JF0000000000000000000203", "ts": "2026-12-15T00:00:00.000Z", "payload": {"name": "thing.status", "v": 3}}, "code": "unsupported_version"},
+    {"why": "an argument the name does not take", "line": {"v": 2, "kind": "get", "id": "01JF0000000000000000000204", "ts": "2026-12-15T00:00:00.000Z", "payload": {"name": "thing.status", "v": 1, "args": {"id": "x", "colour": "red"}}}, "code": "bad_args"},
+    {"why": "asked by a peer, open to the owner only", "as": "peer", "line": {"v": 2, "kind": "get", "id": "01JF0000000000000000000205", "ts": "2026-12-15T00:00:00.000Z", "payload": {"name": "thing.status", "v": 1}}, "code": "not_permitted"},
+    {"why": "no name", "line": {"v": 2, "kind": "get", "id": "01JF0000000000000000000206", "ts": "2026-12-15T00:00:00.000Z", "payload": {"v": 1}}, "code": "malformed"},
+    {"why": "a follow of a name that is not a follow", "line": {"v": 2, "kind": "follow", "id": "01JF0000000000000000000207", "ts": "2026-12-15T00:00:00.000Z", "payload": {"name": "thing.status", "v": 1}}, "code": "unknown_name"}
+  ],
+  "tolerate": [
+    {"why": "a get.result with a field this build does not know", "kind": "get.result", "payload": {"name": "session.status", "v": 1, "value": {}, "trace": "x"}, "reads_as": {"name": "session.status", "v": 1, "value": {}}},
+    {"why": "a follow.end with a reason this build does not know reads as an end all the same", "kind": "follow.end", "payload": {"reason": "migrated", "cursor": "9"}, "reads_as": {"reason": "migrated", "cursor": "9"}},
+    {"why": "an error with a class this build does not know is acted on as cancel", "kind": "error", "payload": {"code": "quota", "message": "x", "class": "later"}, "reads_as": {"code": "quota", "message": "x", "class": "later"}, "acts_as": "cancel"},
+    {"why": "an error from a sender older than classes: the class of its code", "kind": "error", "payload": {"code": "io_error", "message": "x"}, "reads_as": {"code": "io_error", "message": "x"}, "acts_as": "wait"}
+  ],
+  "error_classes": {
+    "malformed": "modify", "unknown_kind": "cancel", "unsupported_version": "modify", "payload_too_large": "modify",
+    "internal": "cancel", "io_error": "wait", "not_found": "cancel", "forbidden": "auth",
+    "unknown_name": "cancel", "bad_args": "modify", "not_permitted": "auth",
+    "unavailable": "wait", "cancelled": "cancel", "timeout": "wait",
+    "no_space": "wait"
+  }
+}

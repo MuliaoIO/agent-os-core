@@ -1,0 +1,223 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+const AttachmentAudio AttachmentKind = "audio"
+const AttachmentDocument AttachmentKind = "document"
+const AttachmentPhoto AttachmentKind = "photo"
+const AttachmentVideo AttachmentKind = "video"
+const AttachmentVoice AttachmentKind = "voice"
+const ClassAuth ErrorClass = "auth"
+const ClassCancel ErrorClass = "cancel"
+const ClassModify ErrorClass = "modify"
+const ClassWait ErrorClass = "wait"
+const DeliveryLetter Delivery = ""
+const DeliveryState Delivery = "state"
+const ErrBadArgs ErrorCode = "bad_args"
+const ErrCancelled ErrorCode = "cancelled"
+const ErrForbidden ErrorCode = "forbidden"
+const ErrIOError ErrorCode = "io_error"
+const ErrInternal ErrorCode = "internal"
+const ErrMalformed ErrorCode = "malformed"
+const ErrNoSpace ErrorCode = "no_space"
+const ErrNotFound ErrorCode = "not_found"
+const ErrNotPermitted ErrorCode = "not_permitted"
+const ErrPayloadTooLarge ErrorCode = "payload_too_large"
+const ErrTimeout ErrorCode = "timeout"
+const ErrUnavailable ErrorCode = "unavailable"
+const ErrUnknownKind ErrorCode = "unknown_kind"
+const ErrUnknownName ErrorCode = "unknown_name"
+const ErrUnsupportedVersion ErrorCode = "unsupported_version"
+const FollowCaughtUp untyped string = "caught_up"
+const FollowClosed untyped string = "closed"
+const FollowError untyped string = "error"
+const FollowGap untyped string = "gap"
+const HowDo untyped string = "do"
+const HowFollow untyped string = "follow"
+const HowGet untyped string = "get"
+const KindAck Kind = "ack"
+const KindDo Kind = "do"
+const KindDoResult Kind = "do.result"
+const KindError Kind = "error"
+const KindFollow Kind = "follow"
+const KindFollowAck Kind = "follow.ack"
+const KindFollowEnd Kind = "follow.end"
+const KindFollowItem Kind = "follow.item"
+const KindFollowOK Kind = "follow.ok"
+const KindGet Kind = "get"
+const KindGetResult Kind = "get.result"
+const KindMessageIn Kind = "message.in"
+const KindMessageLookup Kind = "message.lookup"
+const KindMessageLookupResult Kind = "message.lookup.result"
+const KindPing Kind = "ping"
+const KindPong Kind = "pong"
+const MaxAttachmentBytes int64 = 5368709120
+const MaxAttachmentDim untyped int = 65535
+const MaxDataBytes untyped int = 16384
+const MaxEnvelopeBytes untyped int = 67108864
+const MaxFDsPerEnvelope untyped int = 4
+const NameNames untyped string = "names"
+const ProgramAgent untyped string = "agent"
+const ProgramAgentctl untyped string = "agentctl"
+const ProgramGateway untyped string = "gateway"
+const ProgramMailboxd untyped string = "mailboxd"
+const ProgramWorkflowd untyped string = "workflowd"
+const SchemaVersion untyped int = 2
+const TSFormat untyped string = "2006-01-02T15:04:05.000Z"
+const WhoManager untyped string = "manager"
+const WhoOwner untyped string = "owner"
+const WhoPeer untyped string = "peer"
+field Address.Channel *ChannelRef `json:"channel,omitempty"`
+field Address.Program string `json:"program,omitempty"`
+field Address.Run *RunRef `json:"run,omitempty"`
+field Address.Session *SessionRef `json:"session,omitempty"`
+field Address.Socket string `json:"socket,omitempty"`
+field ChannelRef.Channel string `json:"channel"`
+field ChannelRef.ChannelID string `json:"channel_id"`
+field DoPayload.Args json.RawMessage `json:"args,omitempty"`
+field DoPayload.Name string `json:"name"`
+field DoPayload.V int `json:"v"`
+field DoResultPayload.Name string `json:"name"`
+field DoResultPayload.Result json.RawMessage `json:"result,omitempty"`
+field DoResultPayload.V int `json:"v"`
+field Envelope.By *EnvelopeSender `json:"by,omitempty"`
+field Envelope.CorrelationID string `json:"correlation_id,omitempty"`
+field Envelope.FDs int `json:"fds,omitempty"`
+field Envelope.From *Address `json:"from,omitempty"`
+field Envelope.ID string `json:"id"`
+field Envelope.Kind Kind `json:"kind"`
+field Envelope.Payload json.RawMessage `json:"payload"`
+field Envelope.To *Address `json:"to,omitempty"`
+field Envelope.Ts string `json:"ts"`
+field Envelope.V int `json:"v"`
+field EnvelopeSender.Display string `json:"display"`
+field EnvelopeSender.ID string `json:"id"`
+field ErrorPayload.Class ErrorClass `json:"class,omitempty"`
+field ErrorPayload.Code ErrorCode `json:"code"`
+field ErrorPayload.Message string `json:"message"`
+field ErrorPayload.Supported []int `json:"supported,omitempty"`
+field FDInfo.Mime string `json:"mime,omitempty"`
+field FDInfo.Name string `json:"name,omitempty"`
+field FDInfo.Size int64 `json:"size"`
+field FollowAckPayload.Cursor string `json:"cursor"`
+field FollowEndPayload.Code ErrorCode `json:"code,omitempty"`
+field FollowEndPayload.Cursor string `json:"cursor,omitempty"`
+field FollowEndPayload.Earliest string `json:"earliest,omitempty"`
+field FollowEndPayload.FirstID string `json:"first_id,omitempty"`
+field FollowEndPayload.Message string `json:"message,omitempty"`
+field FollowEndPayload.Reason string `json:"reason"`
+field FollowItemPayload.Cursor string `json:"cursor"`
+field FollowItemPayload.Gap bool `json:"gap,omitempty"`
+field FollowItemPayload.Item json.RawMessage `json:"item"`
+field FollowOKPayload.Args json.RawMessage `json:"args,omitempty"`
+field FollowOKPayload.Lossy bool `json:"lossy,omitempty"`
+field FollowOKPayload.Start string `json:"start"`
+field FollowOKPayload.V int `json:"v"`
+field FollowOKPayload.Value json.RawMessage `json:"value,omitempty"`
+field FollowPayload.Args json.RawMessage `json:"args,omitempty"`
+field FollowPayload.From string `json:"from,omitempty"`
+field FollowPayload.Limit int `json:"limit,omitempty"`
+field FollowPayload.Name string `json:"name"`
+field FollowPayload.UntilEnd bool `json:"until_end,omitempty"`
+field FollowPayload.V int `json:"v"`
+field GetPayload.Args json.RawMessage `json:"args,omitempty"`
+field GetPayload.Name string `json:"name"`
+field GetPayload.V int `json:"v"`
+field GetResultPayload.Name string `json:"name"`
+field GetResultPayload.V int `json:"v"`
+field GetResultPayload.Value json.RawMessage `json:"value,omitempty"`
+field MessageAttachment.Content json.RawMessage `json:"content,omitempty"`
+field MessageAttachment.Height int `json:"height,omitempty"`
+field MessageAttachment.Kind AttachmentKind `json:"kind,omitempty"`
+field MessageAttachment.Mime string `json:"mime,omitempty"`
+field MessageAttachment.Name string `json:"name"`
+field MessageAttachment.NotShown string `json:"not_shown,omitempty"`
+field MessageAttachment.OriginalName string `json:"original_name,omitempty"`
+field MessageAttachment.Path string `json:"path,omitempty"`
+field MessageAttachment.ProviderRef string `json:"provider_ref,omitempty"`
+field MessageAttachment.Sha256 string `json:"sha256"`
+field MessageAttachment.Size int64 `json:"size"`
+field MessageAttachment.Width int `json:"width,omitempty"`
+field MessageLookupPayload.EnvelopeID string `json:"envelope_id"`
+field MessageLookupResultPayload.EventID string `json:"event_id,omitempty"`
+field MessageLookupResultPayload.Found bool `json:"found"`
+field MessageLookupResultPayload.InFlight bool `json:"in_flight,omitempty"`
+field MessageLookupResultPayload.SessionID string `json:"session_id,omitempty"`
+field MessagePayload.Attachments []MessageAttachment `json:"attachments,omitempty"`
+field MessagePayload.Data json.RawMessage `json:"data,omitempty"`
+field MessagePayload.Delivery Delivery `json:"delivery,omitempty"`
+field MessagePayload.State json.RawMessage `json:"state,omitempty"`
+field MessagePayload.StateKey string `json:"state_key,omitempty"`
+field MessagePayload.StateTTLMs int `json:"state_ttl_ms,omitempty"`
+field MessagePayload.Text string `json:"text"`
+field NameInfo.Appends bool `json:"appends,omitempty"`
+field NameInfo.How string `json:"how"`
+field NameInfo.Lossy bool `json:"lossy,omitempty"`
+field NameInfo.Name string `json:"name"`
+field NameInfo.Queue int `json:"queue,omitempty"`
+field NameInfo.V []int `json:"v"`
+field NameInfo.Who string `json:"who"`
+field NamesValue.Hash string `json:"hash"`
+field NamesValue.Names []NameInfo `json:"names"`
+field PongPayload.OwnerInboxUncertain int64 `json:"owner_inbox_uncertain,omitempty"`
+field PongPayload.OwnerInboxWrongDoor int64 `json:"owner_inbox_wrong_door,omitempty"`
+field PongPayload.Pid int `json:"pid"`
+field PongPayload.Seq uint64 `json:"seq"`
+field PongPayload.UptimeMs int64 `json:"uptime_ms"`
+field RunRef.Node string `json:"node"`
+field RunRef.Run string `json:"run"`
+field SessionRef.ID string `json:"id,omitempty"`
+field SessionRef.Label string `json:"label,omitempty"`
+field SessionRef.Owner string `json:"owner,omitempty"`
+func (*Address) Validate() error
+func (*SessionRef) Target() string
+func (ErrorPayload) EffectiveClass() ErrorClass
+func (Kind) Appends() bool
+func (Kind) IsAsk() bool
+func (Kind) IsControl() bool
+func (MessageLookupPayload) Minted() (time.Time, error)
+func (NameInfo) Clone() NameInfo
+func (NameInfo) Supports(int) bool
+func (NamesValue) Find(string) (NameInfo, bool)
+func AudioMimeToFormat(string) string
+func CheckData(json.RawMessage) error
+func ClassOf(ErrorCode) ErrorClass
+func HasData(json.RawMessage) bool
+func KernelKinds() []Kind
+func LayoutDims(int, int) (int, int)
+func MarshalAddress(*Address) json.RawMessage
+func MustNewULID() string
+func NewErrorEnvelope(string, ErrorCode, string) Envelope
+func NewNamesValue([]NameInfo) NamesValue
+func NewUnsupportedVersionEnvelope(string, string, int, []int) Envelope
+func NowUTC() string
+func ResolvedKind(MessageAttachment) AttachmentKind
+func SessionRefFromAddress(string) *SessionRef
+func SocketPathFromURI(string) (string, error)
+func SocketURI(string) string
+type Address struct
+type AttachmentKind string
+type ChannelRef struct
+type Delivery string
+type DoPayload struct
+type DoResultPayload struct
+type Envelope struct
+type EnvelopeSender struct
+type ErrorClass string
+type ErrorCode string
+type ErrorPayload struct
+type FDInfo struct
+type FollowAckPayload struct
+type FollowEndPayload struct
+type FollowItemPayload struct
+type FollowOKPayload struct
+type FollowPayload struct
+type GetPayload struct
+type GetResultPayload struct
+type Kind string
+type MessageAttachment struct
+type MessageLookupPayload struct
+type MessageLookupResultPayload struct
+type MessagePayload struct
+type NameInfo struct
+type NamesValue struct
+type PongPayload struct
+type RunRef struct
+type SessionRef struct

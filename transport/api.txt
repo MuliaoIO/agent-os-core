@@ -1,0 +1,44 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+const MaxUnixPathLen untyped int = 103
+field Listener.Addr string
+field Listener.Dispatch DispatchFunc
+field Listener.Logger *log.Logger
+field Target.Channel string
+field Target.ChannelID string
+func (*Listener) Close() error
+func (*Listener) Serve(context.Context) error
+func Bind(string, DispatchFunc, *log.Logger, ...BindOption) (*Listener, error)
+func BindSocketFile(string, string, bool, *log.Logger) (net.Listener, error)
+func CheckSocketPathLen(string) error
+func ChgrpToGroup(string, string, string, *log.Logger)
+func ConnID(context.Context) uint64
+func InboundSocketPath() (string, error)
+func NotifyReady() error
+func PeerUID(*net.UnixConn) (uint32, error)
+func SenderFromCtx(context.Context) (peer.SenderEndpoint, bool)
+func Taken(context.Context)
+func WaitEarlier(context.Context) error
+func WhileCallerWaits(context.Context) (context.Context, func())
+func WithAsk(*ask.Registry) BindOption
+func WithDrainAccept(time.Duration) BindOption
+func WithFirstRequests() BindOption
+func WithIdleTimeout(time.Duration) BindOption
+func WithMaxLine(int) BindOption
+func WithReadDeadline(time.Duration) BindOption
+func WithSender(context.Context, peer.SenderEndpoint) context.Context
+func WithSocketGroup(string) BindOption
+func WithStaleSocketProbe() BindOption
+func WithStates(StateHandler) BindOption
+func WithUserLookup(func(string) (*user.User, error)) BindOption
+func WithWriteTimeout(time.Duration) BindOption
+func WriteEnvelope(io.Writer, envelope.Envelope) error
+method StateHandler.ConnClosed(context.Context)
+method StateHandler.State(context.Context, envelope.Envelope, envelope.MessagePayload)
+type BindOption func(*Listener)
+type DispatchFunc func(ctx context.Context, in envelope.Envelope) (out envelope.Envelope, ok bool)
+type Listener struct
+type StateHandler interface
+type Target struct
+var ErrCallerLeft error
+var ErrPeerCredUnsupported error
+var ErrSocketInUse error

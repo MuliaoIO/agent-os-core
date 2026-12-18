@@ -131,9 +131,10 @@ jobs:
 
   # testkit/ is a module of its own (github.com/MuliaoIO/agent-os-core/testkit,
   # tagged testkit/vX.Y.Z; checklist §1.8): the module's ./... above does
-  # not reach it. The standard library only; its exported API is held to
-  # api.txt like Core's. While it holds no package yet, vet and test have
-  # nothing to run.
+  # not reach it. It links the standard library, itself and Core's
+  # internal/testutil/hang (testkit/hang hands that on), and requires the
+  # Core release that has it; its exported API is held to api.txt like
+  # Core's.
   testkit:
     name: testkit
     if: ${{ github.event.pull_request.draft != true }}
@@ -151,15 +152,11 @@ jobs:
       - name: go mod tidy -diff
         run: go mod tidy -diff
 
-      - name: testkit links only the standard library and itself
-        run: bash ../.github/ci/deps.sh
+      - name: testkit links only the standard library, itself and Core's hang
+        run: bash ../.github/ci/deps.sh github.com/MuliaoIO/agent-os-core/internal/testutil/hang
 
       - name: go vet (linux and darwin) and go test
         run: |
-          if [ -z "$(go list ./...)" ]; then
-            echo "testkit holds no package yet: nothing to vet or test"
-            exit 0
-          fi
           GOOS=linux go vet ./...
           GOOS=darwin go vet ./...
           go test -count=1 ./...

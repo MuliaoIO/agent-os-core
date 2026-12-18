@@ -29,8 +29,10 @@ every change, and components run it with
 version they pin. How to wait in a test instead: `docs/testing.md`.
 
 `testkit/` is a module of its own (`github.com/MuliaoIO/agent-os-core/testkit`,
-tagged `testkit/vX.Y.Z`): helpers component tests import, the standard
-library only. This module's `./...` does not reach it.
+tagged `testkit/vX.Y.Z`): helpers component tests import. `testkit/hang`
+is the bounded wait (it hands on Core's own `internal/testutil/hang`, so
+testkit requires Core; Core does not require testkit). This module's
+`./...` does not reach it.
 
 `.github/` is this module's CI once it is a repository of its own; inside
 MuliaoIO/agent-os, GitHub does not run it (job `core` of the root ci.yml

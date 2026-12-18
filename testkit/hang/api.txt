@@ -1,0 +1,9 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+const AfterTrip time.Duration = 1000000000
+const Full time.Duration = 60000000000
+func After() <-chan time.Time
+func Bound() time.Duration
+func Fatal(testing.TB, time.Duration, string, ...any)
+func Poll(time.Duration, func() bool) bool
+func Trip()
+func Until(testing.TB, time.Duration, string, func() bool)

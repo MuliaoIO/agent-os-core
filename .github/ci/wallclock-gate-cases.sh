@@ -287,5 +287,30 @@ for sec in sorted({v[2] for v in g.SHAPES.values()}):
 PY
 )"
 
+echo "hang imported under another name (the waits are known by the name hang):"
+for imp in 'h "github.com/MuliaoIO/agent-os-core/testkit/hang"' 'h "github.com/MuliaoIO/agent-os-core/internal/testutil/hang"' \
+  '. "github.com/MuliaoIO/agent-os-core/testkit/hang"'; do
+  r=$(repo_of "$OLD"); head_with "$r" "import $imp
+$OLD"
+  ok "red: import $imp" 1 "$(rc "$r")"
+  ok "… names it hang-alias" yes "$(gate_out "$r" | says 'hang-alias' && echo yes || echo no)"
+done
+for imp in '"github.com/MuliaoIO/agent-os-core/testkit/hang"' 'hang "github.com/MuliaoIO/agent-os-core/testkit/hang"' \
+  '"github.com/MuliaoIO/agent-os-core/internal/testutil/hang"'; do
+  r=$(repo_of "$OLD"); head_with "$r" "import $imp
+$OLD
+func TestNew(t *testing.T) { select { case <-ch: case <-hang.After(): hang.Fatal(t, hang.Bound(), \"no\") } }"
+  ok "clean: import $imp, then hang.After / hang.Fatal" 0 "$(rc "$r")"
+done
+
+echo "the test helpers' own files are scanned: internal/testutil and testkit, not a package's code:"
+for dir in testkit/p internal/testutil/p internal/q; do
+  r=$(repo_of "$OLD"); mkdir -p "$r/$dir"
+  printf 'package p\n\nfunc wait(t *testing.T) {\n\tselect {\n\tcase <-ch:\n\tcase <-time.After(2 * time.Second):\n\t\tt.Fatal("no")\n\t}\n}\n' >"$r/$dir/w.go"
+  git -C "$r" add -A && git -C "$r" -c user.name=c -c user.email=c@c commit -qm head
+  case $dir in internal/q) want=0 ;; *) want=1 ;; esac
+  ok "$dir/w.go (not a _test.go) with a red shape: exit $want" "$want" "$(rc "$r")"
+done
+
 echo "$pass passed, $fail failed"
 [ "$fail" = 0 ]

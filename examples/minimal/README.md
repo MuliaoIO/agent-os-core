@@ -52,5 +52,5 @@ Today an agent answers only the sending account's own doors
 
 To ask an agent about itself — its sessions, its name (`session.info`), its
 status — the names, their arguments and their values are the agent's, not
-Core's: depend on the agent's api package (`agentapi/agent`) and ask by
+Core's: depend on the agent's api package (`github.com/MuliaoIO/agent-os-agent/api/agent`) and ask by
 its names with `agentclient.Get` / `Do` / `StartFollow`.

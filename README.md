@@ -7,10 +7,9 @@ account / runtime-directory rules every door resolves by. Module
 no other module import an `internal/` one). It uses the standard library
 and `golang.org/x/sys` only.
 
-Until step A3 of the repository split this directory is a nested module of
-`MuliaoIO/agent-os`, which takes it through `replace => ./core`; then it
-moves to its own repository with its history and the monorepo pins a tag.
-`(#N)` in a commit refers to a pull request of MuliaoIO/agent-os.
+The programs that speak it require this module by a release tag (`vX.Y.Z`;
+`testkit/` is a module of its own, tagged `testkit/vX.Y.Z`). The history
+before v0.1.0 is not in this repository.
 
 `docs/wire/` holds the samples of what goes over the sockets; each names
 the Go test that reads it (`tested_by`), and envelope's

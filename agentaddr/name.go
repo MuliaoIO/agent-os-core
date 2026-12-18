@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"regexp"
 	"runtime"
-
-	"github.com/MuliaoIO/agent-os-core/accounts"
 )
 
 // An agent's name is the account it runs as and the first part of its
@@ -80,18 +78,4 @@ func SystemUIDCutoff() int {
 		return 0
 	}
 	return 1000
-}
-
-// LookupUID resolves an account name to its uid; false when it does not
-// resolve.
-//
-// Deprecated: use accounts.LookupHere (or accounts.LookupRecord right
-// after creating an account); they tell "no such account" from "could not
-// read". To be removed (MuliaoIO/agent-os#4886).
-func LookupUID(name string) (int, bool) {
-	a, err := accounts.LookupHere(name)
-	if err != nil {
-		return 0, false
-	}
-	return a.UID, true
 }

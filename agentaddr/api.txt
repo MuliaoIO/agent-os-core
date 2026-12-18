@@ -9,7 +9,6 @@ func IsEACCES(error) bool
 func IsTimeout(error) bool
 func ListenUnix(context.Context, string) (net.Listener, error)
 func LooksLikeName(string) bool
-func LookupUID(string) (int, bool)
 func NameProblem(string, func(string) (int, bool), int) string
 func RealPathComputationAllowed() bool
 func SocketPath(string) (string, error)

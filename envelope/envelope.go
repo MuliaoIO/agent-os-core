@@ -64,7 +64,7 @@ const (
 	KindAck   Kind = "ack"
 	// KindMessageIn is the inbound text-message envelope used by gateways,
 	// `agentctl agent send`, sub-agents and a letter to an owner
-	// (to user:<owner>). The payload is MessagePayload (internal/mailbox/api OwnerLetter
+	// (to user:<owner>). The payload is MessagePayload (github.com/MuliaoIO/agent-os-agent/api/mailbox OwnerLetter
 	// for a letter); dispatch turns it into a session `message.in` event
 	// (see internal/session).
 	KindMessageIn Kind = "message.in"
@@ -206,7 +206,7 @@ type Envelope struct {
 	// There is no per-message `Depth` field: spawn-chain depth is a SESSION
 	// property (meta.Depth), not a per-message one. The only place a depth
 	// number still crosses the wire is the spawn-create seed
-	// (internal/agent/api Message.Spawn.Depth), which the receiving daemon lands in the new
+	// (github.com/MuliaoIO/agent-os-agent/api/agent Message.Spawn.Depth), which the receiving daemon lands in the new
 	// sub-agent's meta.Depth. Ordinary message traffic carries zero depth.
 	Payload json.RawMessage `json:"payload"`
 	// FDs is how many file descriptors ride with this envelope (SCM_RIGHTS,
@@ -422,11 +422,11 @@ func SocketPathFromURI(uri string) (string, error) {
 // MessagePayload is the kernel's view of a `message.in` envelope's payload:
 // what every door reads in a letter (text, attachments, data) and how it
 // is delivered (a letter, or a state). A door adds its own fields after
-// these (internal/agent/api Message); a reader that knows only these
+// these (github.com/MuliaoIO/agent-os-agent/api/agent Message); a reader that knows only these
 // ignores the rest.
 //
 // Text is the message body, UTF-8. Attachments reference files the sender
-// staged in the receiver's staging directory (internal/inboxstage).
+// staged in the receiver's staging directory (github.com/MuliaoIO/agent-os-agent/api/mailbox/inboxstage).
 // Optional fields are omitted on the wire when empty.
 type MessagePayload struct {
 	Text        string              `json:"text"`

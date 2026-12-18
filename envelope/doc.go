@@ -4,7 +4,7 @@
 // (MessagePayload, ErrorPayload, the get / do / follow ones in
 // ask.go, ...), the Address / SessionRef / ChannelRef routing types, and the
 // attachment schema. A component's own args and values are defined in its
-// api package (internal/agent/api: the session row, live frames and the
+// api package (github.com/MuliaoIO/agent-os-agent/api/agent: the session row, live frames and the
 // like), not here.
 //
 // It is the shared dependency for everything that speaks the agent socket

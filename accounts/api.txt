@@ -1,8 +1,13 @@
 # What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
 const DsclNotFound untyped int = 56
+field Account.GID int
+field Account.Home string
+field Account.Name string
+field Account.UID int
 field ExecAs.GID int
 field ExecAs.UID int
 field Signaled.Sig syscall.Signal
+func (Account) OSUser() *user.User
 func (Exec) Run(string, ...string) (string, int, error)
 func (ExecAs) Run(string, ...string) (string, int, error)
 func (Signaled) Error() string
@@ -15,13 +20,19 @@ func ExitCode(error) (int, error)
 func GroupAddArgv(string, string, string) []string
 func GroupExists(Runner, string, string) bool
 func HomeDir(Runner, string, string) string
+func Lookup(Runner, string, string) (Account, error)
+func LookupHere(string) (Account, error)
+func LookupRecord(string) (Account, error)
+func ProcessesStarted() int64
 func SelfAs(int, int, ...string) (*exec.Cmd, error)
 func UIDGID(Runner, string, string) (int, int, bool)
 func UserExists(Runner, string) bool
 func UserInGroup(Runner, string, string, string) (bool, error)
 func UserRecordExists(Runner, string, string) bool
 method Runner.Run(string, ...string) (string, int, error)
+type Account struct
 type Exec struct
 type ExecAs struct
 type Runner interface
 type Signaled struct
+var ErrNoSuchAccount error

@@ -1,7 +1,12 @@
 package accounts
 
 import (
+	"errors"
 	"fmt"
+	"os/exec"
+	"os/user"
+	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 )
@@ -112,78 +117,161 @@ func parseGroupGID(line string) (int, bool) {
 	return g, true
 }
 
-// UIDGID is the account's uid and primary gid; (-1, -1, false) when they
-// cannot be read. macOS reads the directory record (DarwinUserIDs), with
-// no fallback to `id`: a cache answer that disagrees with the record is
-// exactly the wrong one (#2175).
-func UIDGID(r Runner, goos, name string) (uid, gid int, ok bool) {
-	if goos == "darwin" {
-		u, g, err := DarwinUserIDs(r, name)
-		if err != nil {
-			return -1, -1, false
-		}
-		return u, g, true
-	}
-	uOut, uCode, _ := r.Run("id", "-u", name)
-	gOut, gCode, _ := r.Run("id", "-g", name)
-	if uCode != 0 || gCode != 0 {
-		return -1, -1, false
-	}
-	u, err1 := strconv.Atoi(strings.TrimSpace(uOut))
-	g, err2 := strconv.Atoi(strings.TrimSpace(gOut))
-	if err1 != nil || err2 != nil {
-		return -1, -1, false
-	}
-	return u, g, true
+// ErrNoSuchAccount is "there is no account by that name on this host".
+// Lookup wraps it; any other error from Lookup means the account database
+// could not be read, which callers must not take for "no such account".
+var ErrNoSuchAccount = errors.New("no such account")
+
+// Account is what the host's account database says about an account.
+type Account struct {
+	Name string
+	UID  int
+	GID  int    // primary group
+	Home string // "" when the record has none
 }
 
-// DarwinUserIDs reads an account's UniqueID and PrimaryGroupID from the
-// local directory node (`dscl . -read`).
-func DarwinUserIDs(r Runner, name string) (uid, gid int, err error) {
-	path := "/Users/" + name
-	out, code, err := r.Run("dscl", ".", "-read", path, "UniqueID", "PrimaryGroupID")
-	if err != nil {
-		return -1, -1, fmt.Errorf("dscl -read %s: %w", path, err)
+// Lookup finds an account by name from its record, through r: its uid,
+// primary gid and home. LookupRecord is Lookup on this host.
+//
+// macOS reads the account's record in the local directory node (`dscl .
+// -read /Users/<name>`), never the resolver (`id`, os/user): right after an
+// account is created the resolver's cache can still miss it, or answer for
+// a deleted one of the same name (#2175). Linux reads `getent passwd`, the
+// name service every tool on the host goes through (os/user built without
+// cgo reads only /etc/passwd).
+//
+// A name that could not be an account (empty, or one the command would
+// read as a path or an option) is ErrNoSuchAccount without asking.
+func Lookup(r Runner, goos, name string) (Account, error) {
+	if notAName(name) {
+		return Account{}, fmt.Errorf("account %q: %w", name, ErrNoSuchAccount)
 	}
-	if code != 0 {
-		return -1, -1, fmt.Errorf("dscl -read %s: exit %d: %s", path, code, strings.TrimSpace(out))
+	if goos == "darwin" {
+		return darwinLookup(r, name)
 	}
+	return passwdLookup(r, name)
+}
+
+// OSUser is the account in os/user's shape, for code whose seams take a
+// *user.User (its groups are still read through os/user).
+func (a Account) OSUser() *user.User {
+	return &user.User{Username: a.Name, Uid: strconv.Itoa(a.UID), Gid: strconv.Itoa(a.GID), HomeDir: a.Home}
+}
+
+// notAName: a name that could not be an account — empty, or one a command
+// would read as a path, a field separator or an option.
+func notAName(name string) bool {
+	return name == "" || strings.ContainsAny(name, "/:\n\x00") || strings.HasPrefix(name, "-")
+}
+
+// LookupRecord finds an account by name from its record on this host
+// (Lookup with dscl / getent run from /usr/bin). An account created or
+// deleted a moment ago is seen as it is now. Each call starts a process:
+// for a step whose answer goes straight to a person ("there is no such
+// account"), or that comes right after creating or deleting one — not for
+// a daemon's every request (LookupHere).
+func LookupRecord(name string) (Account, error) {
+	return Lookup(systemBin{}, runtime.GOOS, name)
+}
+
+// LookupHere finds an account by name in this process, through the
+// host's name service with its cache (os/user): no process is started,
+// so it is for daemons and anything on a request path. An account created
+// or deleted a moment ago may for a while be missing, or still be there
+// (#2175); what must see it at once uses LookupRecord.
+//
+// Not there is ErrNoSuchAccount; any other failure is a read error, as
+// with Lookup.
+func LookupHere(name string) (Account, error) {
+	if notAName(name) {
+		return Account{}, fmt.Errorf("account %q: %w", name, ErrNoSuchAccount)
+	}
+	u, err := osUserLookup(name)
+	var unknown user.UnknownUserError
+	switch {
+	case errors.As(err, &unknown):
+		return Account{}, fmt.Errorf("account %q: %w", name, ErrNoSuchAccount)
+	case err != nil:
+		return Account{}, fmt.Errorf("look up account %q: %w", name, err)
+	case u.Username != name:
+		// Never another account's answer under this name (the getent
+		// check in passwdLookup, kept here too).
+		return Account{}, fmt.Errorf("account %q: %w", name, ErrNoSuchAccount)
+	}
+	uid, uerr := strconv.Atoi(u.Uid)
+	gid, gerr := strconv.Atoi(u.Gid)
+	if uerr != nil || gerr != nil {
+		return Account{}, fmt.Errorf("look up account %q: non-numeric uid / gid %q / %q", name, u.Uid, u.Gid)
+	}
+	return Account{Name: name, UID: uid, GID: gid, Home: u.HomeDir}, nil
+}
+
+// osUserLookup is os/user.Lookup; a var so tests can answer for it.
+var osUserLookup = user.Lookup
+
+// systemBin runs the command from /usr/bin — where dscl (macOS) and getent
+// (Linux) are — not whatever PATH finds: LookupRecord is called by root,
+// where a PATH entry someone else can write would choose what root runs,
+// and by programs whose environment may have no PATH at all.
+type systemBin struct{}
+
+func (systemBin) Run(name string, args ...string) (string, int, error) {
+	return run(exec.Command(filepath.Join("/usr/bin", name), args...))
+}
+
+func darwinLookup(r Runner, name string) (Account, error) {
+	out, code, err := r.Run("dscl", ".", "-read", "/Users/"+name, "UniqueID", "PrimaryGroupID", "NFSHomeDirectory")
+	switch {
+	case err != nil:
+		return Account{}, fmt.Errorf("look up account %q: dscl: %w", name, err)
+	case code == DsclNotFound:
+		return Account{}, fmt.Errorf("account %q: %w", name, ErrNoSuchAccount)
+	case code != 0:
+		return Account{}, fmt.Errorf("look up account %q: dscl . -read /Users/%s: exit %d: %s", name, name, code, strings.TrimSpace(out))
+	}
+	// A key the record lacks is a "No such key" line, not a failure: a
+	// record without a home is still an account (callers that need the
+	// home refuse an empty one).
 	vals := dsclAttrValues(out)
 	uid, uerr := strconv.Atoi(vals["UniqueID"])
 	gid, gerr := strconv.Atoi(vals["PrimaryGroupID"])
 	if uerr != nil || gerr != nil {
-		return -1, -1, fmt.Errorf("dscl -read %s: no numeric UniqueID / PrimaryGroupID in %q", path, strings.TrimSpace(out))
+		return Account{}, fmt.Errorf("look up account %q: dscl . -read /Users/%s: no numeric UniqueID / PrimaryGroupID in %q", name, name, strings.TrimSpace(out))
 	}
-	return uid, gid, nil
+	return Account{Name: name, UID: uid, GID: gid, Home: vals["NFSHomeDirectory"]}, nil
 }
 
-// HomeDir is the account's home directory as the host's account database
-// has it (dscl NFSHomeDirectory on macOS, `getent passwd` elsewhere); ""
-// when it cannot be read — callers refuse rather than guess a path.
-func HomeDir(r Runner, goos, name string) string {
-	if goos == "darwin" {
-		out, code, _ := r.Run("dscl", ".", "-read", "/Users/"+name, "NFSHomeDirectory")
-		if code != 0 {
-			return ""
-		}
-		for _, line := range strings.Split(out, "\n") {
-			line = strings.TrimSpace(line)
-			if v, ok := strings.CutPrefix(line, "NFSHomeDirectory:"); ok {
-				return strings.TrimSpace(v)
-			}
-		}
-		return ""
-	}
-	out, code, _ := r.Run("getent", "passwd", name)
-	if code != 0 {
-		return ""
+// getentNotFound is getent's exit code for a key that is not in the
+// database.
+const getentNotFound = 2
+
+func passwdLookup(r Runner, name string) (Account, error) {
+	out, code, err := r.Run("getent", "passwd", name)
+	switch {
+	case err != nil:
+		return Account{}, fmt.Errorf("look up account %q: getent: %w", name, err)
+	case code == getentNotFound:
+		return Account{}, fmt.Errorf("account %q: %w", name, ErrNoSuchAccount)
+	case code != 0:
+		return Account{}, fmt.Errorf("look up account %q: getent passwd: exit %d: %s", name, code, strings.TrimSpace(out))
 	}
 	// name:passwd:uid:gid:gecos:home:shell
-	fields := strings.Split(strings.TrimSpace(out), ":")
-	if len(fields) < 6 {
-		return ""
+	f := strings.Split(strings.TrimSpace(out), ":")
+	if len(f) < 7 {
+		return Account{}, fmt.Errorf("look up account %q: getent passwd: unexpected output %q", name, strings.TrimSpace(out))
 	}
-	return fields[5]
+	if f[0] != name {
+		// getent takes a key that reads as a number for a uid (`getent
+		// passwd 0` is root): the line is another account's, not one by
+		// this name.
+		return Account{}, fmt.Errorf("account %q: %w", name, ErrNoSuchAccount)
+	}
+	uid, uerr := strconv.Atoi(f[2])
+	gid, gerr := strconv.Atoi(f[3])
+	if uerr != nil || gerr != nil {
+		return Account{}, fmt.Errorf("look up account %q: getent passwd: non-numeric uid / gid in %q", name, strings.TrimSpace(out))
+	}
+	return Account{Name: name, UID: uid, GID: gid, Home: f[5]}, nil
 }
 
 // dsclAttrValues parses `dscl . -read <path> <key>...` output into key →
@@ -244,4 +332,43 @@ func UserRecordExists(r Runner, goos, name string) bool {
 		return code == 0
 	}
 	return UserExists(r, name)
+}
+
+// UIDGID is the account's uid and primary gid; (-1, -1, false) when they
+// cannot be read or there is no such account.
+//
+// Deprecated: use Lookup (or LookupRecord / LookupHere); it tells "no such
+// account" from "could not read". To be removed (MuliaoIO/agent-os#4886).
+func UIDGID(r Runner, goos, name string) (uid, gid int, ok bool) {
+	a, err := Lookup(r, goos, name)
+	if err != nil {
+		return -1, -1, false
+	}
+	return a.UID, a.GID, true
+}
+
+// DarwinUserIDs reads an account's UniqueID and PrimaryGroupID from the
+// local directory node (`dscl . -read`).
+//
+// Deprecated: use Lookup with goos "darwin". To be removed
+// (MuliaoIO/agent-os#4886).
+func DarwinUserIDs(r Runner, name string) (uid, gid int, err error) {
+	a, err := Lookup(r, "darwin", name)
+	if err != nil {
+		return -1, -1, err
+	}
+	return a.UID, a.GID, nil
+}
+
+// HomeDir is the account's home directory as the host's account database
+// has it; "" when it cannot be read.
+//
+// Deprecated: use Lookup (Account.Home). To be removed
+// (MuliaoIO/agent-os#4886).
+func HomeDir(r Runner, goos, name string) string {
+	a, err := Lookup(r, goos, name)
+	if err != nil {
+		return ""
+	}
+	return a.Home
 }

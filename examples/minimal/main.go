@@ -18,6 +18,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/MuliaoIO/agent-os-core/accounts"
 	"github.com/MuliaoIO/agent-os-core/agentaddr"
 	"github.com/MuliaoIO/agent-os-core/agentclient"
 	"github.com/MuliaoIO/agent-os-core/envelope"
@@ -41,10 +42,13 @@ func run() (int, error) {
 	if *agent == "" {
 		return sysexits.EX_USAGE, errors.New("usage: minimal -agent <name> [-door <path>] [-text <text>]")
 	}
-	uid, ok := agentaddr.LookupUID(*agent)
-	if !ok {
+	acct, err := accounts.LookupHere(*agent)
+	if errors.Is(err, accounts.ErrNoSuchAccount) {
 		return sysexits.EX_USAGE, fmt.Errorf("no account %q", *agent)
+	} else if err != nil {
+		return sysexits.EX_UNAVAILABLE, err
 	}
+	uid := acct.UID
 	if *door == "" {
 		p, err := agentaddr.SocketPath(*agent)
 		if err != nil {

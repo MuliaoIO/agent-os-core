@@ -246,3 +246,18 @@ func TestRegistryLinuxLayout(t *testing.T) {
 		t.Fatalf("state root 3775: Agents = %q, %v; want the registry unreadable", got, err)
 	}
 }
+
+// A record whose account has been deleted, through the real System():
+// what the host's account lookup says for a name that is not there must
+// read as "no agent there", not as an error — or one stale record makes
+// every listing of agents fail.
+func TestSystem_RecordOfADeletedAccountIsNoAgent(t *testing.T) {
+	const gone = "zzgone4850" // no such account on any host the tests run on
+	registryWith(t, map[string]string{gone: "uid=77777\n"})
+	if ok, err := System().HasAgent(gone); ok || err != nil {
+		t.Errorf("HasAgent(%s) = %v, %v; want false, nil", gone, ok, err)
+	}
+	if got, err := System().Agents(); err != nil || len(got) != 0 {
+		t.Errorf("Agents = %q, %v; want none, nil", got, err)
+	}
+}

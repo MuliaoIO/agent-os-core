@@ -2,6 +2,7 @@ package agentowner
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"os/user"
@@ -11,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/MuliaoIO/agent-os-core/accounts"
 	"github.com/MuliaoIO/agent-os-core/agentowner/internal/seam"
 )
 
@@ -217,7 +219,7 @@ func fakeDirectory() Directory {
 			if u, ok := users[name]; ok {
 				return u, nil
 			}
-			return nil, user.UnknownUserError(name)
+			return nil, fmt.Errorf("account %q: %w", name, accounts.ErrNoSuchAccount) // as accounts.LookupHere says it
 		},
 		Group: func(name string) (*user.Group, error) {
 			if gid, ok := groups[name]; ok {

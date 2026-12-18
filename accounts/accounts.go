@@ -9,10 +9,25 @@
 // Creating and deleting accounts is not here: that is the agent
 // component's (`agent admin create / delete`).
 //
-// Every query runs a platform command through a Runner, so tests stand in
-// for the host. macOS reads the local directory node (dscl) rather than
-// asking the resolver (`id`), whose cache can still answer for a
-// same-named account deleted a moment ago (#2175).
+// An account is found by name here and nowhere else (#4762), two ways:
+//
+//   - LookupRecord (and Lookup, through a Runner) reads the account's
+//     record (dscl on macOS, getent on Linux): an account created or
+//     deleted a moment ago is seen as it is now. Only it promises that.
+//     It starts a process each time.
+//   - LookupHere asks in this process, through the name service and its
+//     cache: fast, for daemons and request paths, but an account created
+//     or deleted a moment ago may for a while be missing or still there.
+//
+// Which one: if the answer goes straight to a person ("there is / is no
+// such account"), or the step comes right after creating or deleting an
+// account, LookupRecord; otherwise LookupHere. Both say ErrNoSuchAccount
+// for "not there" and another error for "could not read".
+//
+// The other queries run a platform command through a Runner, so tests
+// stand in for the host. macOS reads the local directory node (dscl)
+// rather than asking the resolver (`id`), whose cache can still answer for
+// a same-named account deleted a moment ago (#2175).
 package accounts
 
 import (
@@ -21,6 +36,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"sync/atomic"
 	"syscall"
 )
 
@@ -51,7 +67,17 @@ func (a ExecAs) Run(name string, args ...string) (string, int, error) {
 	return run(CommandAs(name, a.UID, a.GID, args...))
 }
 
+// started counts the processes run has started.
+var started atomic.Int64
+
+// ProcessesStarted is how many processes this package has started in this
+// process: lookups through dscl / getent, commands run through a Runner. A
+// test reads it to show that a daemon's path starts none
+// (accountstest.NoProcess).
+func ProcessesStarted() int64 { return started.Load() }
+
 func run(cmd *exec.Cmd) (string, int, error) {
+	started.Add(1)
 	var buf bytes.Buffer
 	cmd.Stdout = &buf
 	cmd.Stderr = &buf

@@ -1,0 +1,3 @@
+# What this package exports (go run ./tools/apisnap rewrites this file; CI checks it).
+func Me(testing.TB) string
+func NoProcess(testing.TB, string, func() error)

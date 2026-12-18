@@ -11,6 +11,8 @@ import (
 	"os/user"
 	"runtime"
 	"syscall"
+
+	"github.com/MuliaoIO/agent-os-core/accounts"
 )
 
 // CopyMark is the file the package's install leaves in the registry once
@@ -62,10 +64,21 @@ var OwnedByRoot = func(fi fs.FileInfo) bool {
 // writable by everyone).
 var Lstat = os.Lstat
 
-// User, Group and GroupIDs are the system's directory (agentowner.System):
-// the directory service on macOS, /etc/passwd and /etc/group on Linux.
+// User, Group and GroupIDs are the system's directory (agentowner.System).
+// User is accounts.LookupHere (in process, with the name service's cache:
+// it is asked on every request); Group and GroupIDs are os/user's.
 var (
-	User     = user.Lookup
+	User     = lookupAccount
 	Group    = user.LookupGroup
 	GroupIDs = (*user.User).GroupIds
 )
+
+// lookupAccount is the account by name (accounts.LookupHere), in the shape
+// agentowner.Directory takes.
+func lookupAccount(name string) (*user.User, error) {
+	a, err := accounts.LookupHere(name)
+	if err != nil {
+		return nil, err
+	}
+	return a.OSUser(), nil
+}

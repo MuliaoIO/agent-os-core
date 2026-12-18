@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/MuliaoIO/agent-os-core/accounts"
 	"github.com/MuliaoIO/agent-os-core/agentowner/internal/seam"
 )
 
@@ -25,8 +26,8 @@ type Directory struct {
 	GroupIDs func(*user.User) ([]string, error)
 }
 
-// System answers from the directory service on macOS and from /etc/passwd
-// and /etc/group on Linux, without cgo. It asks every time: someone taken
+// System answers from the host's account database: the account by
+// accounts.LookupHere, its groups by os/user. It asks every time: someone taken
 // out of the group cannot manage the agent from the next request on, with
 // nothing to restart. A test stands in for it with agentownertest.SwapUser.
 func System() Directory {
@@ -132,11 +133,10 @@ func (d Directory) HasAgent(account string) (bool, error) {
 		return false, nil
 	}
 	u, err := d.User(account)
+	if errors.Is(err, accounts.ErrNoSuchAccount) {
+		return false, nil // the record's account is gone: no agent there
+	}
 	if err != nil {
-		var unknown user.UnknownUserError
-		if errors.As(err, &unknown) {
-			return false, nil
-		}
 		return false, err
 	}
 	return u.Uid == strconv.Itoa(rec.UID), nil

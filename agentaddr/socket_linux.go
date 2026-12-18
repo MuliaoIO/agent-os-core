@@ -3,12 +3,14 @@
 package agentaddr
 
 import (
-	"os/user"
 	"path/filepath"
+	"strconv"
+
+	"github.com/MuliaoIO/agent-os-core/accounts"
 )
 
 // resolveAgentSocketPath returns the inbound socket path for the
-// agent identified by u. Linux row of Agent Runtime spec §4:
+// agent identified by a. Linux row of Agent Runtime spec §4:
 // /run/user/<uid>/agent.sock.
 //
 // This client library runs as the *caller* (admin operator or
@@ -16,6 +18,6 @@ import (
 // (that's the caller's session, not the agent's). Instead we
 // re-derive the same path systemd-logind would have created for
 // the agent's session.
-func resolveAgentSocketPath(u *user.User) string {
-	return filepath.Join("/run/user", u.Uid, "agent.sock")
+func resolveAgentSocketPath(a accounts.Account) (string, error) {
+	return filepath.Join("/run/user", strconv.Itoa(a.UID), "agent.sock"), nil
 }

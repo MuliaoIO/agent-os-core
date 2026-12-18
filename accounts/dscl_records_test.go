@@ -1,6 +1,7 @@
 package accounts
 
 import (
+	"errors"
 	"strconv"
 	"testing"
 )
@@ -19,8 +20,8 @@ const (
 // dirGID while `id` answers with the cache's old values.
 func staleCache(name string) *fake {
 	r := newFake()
-	r.set("dscl", []string{".", "-read", "/Users/" + name, "UniqueID", "PrimaryGroupID"},
-		"PrimaryGroupID: "+strconv.Itoa(dirGID)+"\nUniqueID: "+strconv.Itoa(dirUID)+"\n", 0)
+	r.set("dscl", []string{".", "-read", "/Users/" + name, "UniqueID", "PrimaryGroupID", "NFSHomeDirectory"},
+		"NFSHomeDirectory: /Users/"+name+"\nPrimaryGroupID: "+strconv.Itoa(dirGID)+"\nUniqueID: "+strconv.Itoa(dirUID)+"\n", 0)
 	r.set("id", []string{"-u", name}, "401\n", 0)
 	r.set("id", []string{"-g", name}, "404\n", 0)
 	return r
@@ -33,25 +34,25 @@ func noIDCalls(t *testing.T, r *fake) {
 	}
 }
 
-func TestUserUIDGID_MacOSReadsTheDirectoryRecord(t *testing.T) {
+func TestLookup_MacOSReadsTheDirectoryRecord(t *testing.T) {
 	r := staleCache("hermes")
-	uid, gid, ok := UIDGID(r, "darwin", "hermes")
-	if !ok || uid != dirUID || gid != dirGID {
-		t.Fatalf("userUIDGID = %d, %d, %v; want the record's %d, %d", uid, gid, ok, dirUID, dirGID)
+	a, err := Lookup(r, "darwin", "hermes")
+	if err != nil || a.UID != dirUID || a.GID != dirGID || a.Home != "/Users/hermes" {
+		t.Fatalf("Lookup = %+v, %v; want the record's %d, %d, /Users/hermes", a, err, dirUID, dirGID)
 	}
 	noIDCalls(t, r)
 }
 
-// No record: not resolved, and no second opinion from `id` (which in the
-// failure this fixes says "no such user" or names the old account).
-func TestUserUIDGID_MacOSNoRecordIsNotResolved(t *testing.T) {
+// No record: no such account, and no second opinion from `id` (which in
+// the failure this fixes says "no such user" or names the old account).
+func TestLookup_MacOSNoRecordIsNoSuchAccount(t *testing.T) {
 	r := newFake()
-	r.set("dscl", []string{".", "-read", "/Users/hermes", "UniqueID", "PrimaryGroupID"},
+	r.set("dscl", []string{".", "-read", "/Users/hermes", "UniqueID", "PrimaryGroupID", "NFSHomeDirectory"},
 		"<dscl_cmd> DS Error: -14136 (eDSRecordNotFound)", DsclNotFound)
 	r.set("id", []string{"-u", "hermes"}, "401\n", 0)
 	r.set("id", []string{"-g", "hermes"}, "404\n", 0)
-	if uid, gid, ok := UIDGID(r, "darwin", "hermes"); ok {
-		t.Fatalf("resolved %d, %d without a directory record", uid, gid)
+	if a, err := Lookup(r, "darwin", "hermes"); !errors.Is(err, ErrNoSuchAccount) {
+		t.Fatalf("Lookup = %+v, %v; want ErrNoSuchAccount", a, err)
 	}
 	noIDCalls(t, r)
 }

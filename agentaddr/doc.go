@@ -1,15 +1,15 @@
 // Package agentaddr owns "agent name → address": it resolves an agent
 // name to its inbound unix socket path, home directory and attachment
-// staging directories, and nothing else. It is a leaf package (stdlib
-// only) so ANY layer can import it; internal/agent uses it to resolve a
+// staging directories, and nothing else. It imports only the standard
+// library and internal/accounts (Core) so ANY layer can import it; internal/agent uses it to resolve a
 // peer's inbound socket for agent↔agent delegation.
 //
 // What lives here:
 //
 //   - SocketPath: agent name →
 //     /run/user/<uid>/agent.sock (Linux) or
-//     /Library/AgentOS/run/<agent>/agent.sock (macOS), via os/user
-//     lookup. The caller (operator, gateway, an agent daemon resolving a
+//     /Library/AgentOS/run/<agent>/agent.sock (macOS), from the
+//     agent's account (accounts.LookupHere). The caller (operator, gateway, an agent daemon resolving a
 //     peer) is not the agent, so we re-derive the path systemd-logind
 //     would have created rather than reading XDG_RUNTIME_DIR.
 //   - AgentHome: agent name → home directory.
@@ -19,7 +19,8 @@
 //   - InstallOverrides / PathOverride: let the gateway.toml [[agents]]
 //     table pin explicit home / socket paths ahead of the passwd
 //     default.
-//   - ErrNoSuchAgent: typed sentinel for "no passwd entry".
+//   - ErrNoSuchAgent: typed sentinel for "no account by that name"
+//     (an account database that cannot be read is another error).
 //   - IsEACCES / IsTimeout: socket-error classifiers callers map to
 //     permission-denied / transport-timeout semantics.
 //   - DialUnix / ListenUnix / GuardUnixSocketPath (unixsock.go,

@@ -2,12 +2,13 @@ package agentaddr
 
 import (
 	"errors"
+	"fmt"
 	"net"
 	"os"
-	"os/user"
 	"path/filepath"
 	"syscall"
 
+	"github.com/MuliaoIO/agent-os-core/accounts"
 	"github.com/MuliaoIO/agent-os-core/agentaddr/internal/seam"
 )
 
@@ -73,11 +74,11 @@ func StagingOutboxDir(name string) (string, error) {
 
 func realResolveAgentHome(name string) (string, error) {
 	guardRealLookup("home", name)
-	u, err := user.Lookup(name)
+	a, err := lookupAgentAccount(name)
 	if err != nil {
-		return "", ErrNoSuchAgent
+		return "", err
 	}
-	return u.HomeDir, nil
+	return a.Home, nil
 }
 
 // SocketPath maps an agent name to its inbound unix socket path
@@ -86,7 +87,7 @@ func realResolveAgentHome(name string) (string, error) {
 //   - Linux:   /run/user/<uid>/agent.sock
 //   - macOS:   /Library/AgentOS/run/<agent>/agent.sock (the socket
 //     lives outside the agent's 0770 home so `agents` peers can traverse
-//     to it; keyed by the home basename via os/user lookup)
+//     to it; keyed by the home basename from its account record)
 //
 // We don't read XDG_RUNTIME_DIR: the caller (operator, gateway) is
 // not the agent, so the env var points at the wrong session. We
@@ -102,11 +103,29 @@ func SocketPath(name string) (string, error) {
 // _agent_<name> prefix was dropped.
 func realResolveAgentSocket(name string) (string, error) {
 	guardRealLookup("socket", name)
-	u, err := user.Lookup(name)
+	a, err := lookupAgentAccount(name)
 	if err != nil {
-		return "", ErrNoSuchAgent
+		return "", err
 	}
-	return resolveAgentSocketPath(u), nil
+	return resolveAgentSocketPath(a)
+}
+
+// lookupAccount is accounts.LookupHere; a var so this package's tests can
+// answer for the host's account database.
+var lookupAccount = accounts.LookupHere
+
+// lookupAgentAccount is the agent's account (accounts.LookupHere):
+// ErrNoSuchAgent when there is none, any other error when the account
+// database could not be read — which is not "no such agent".
+func lookupAgentAccount(name string) (accounts.Account, error) {
+	a, err := lookupAccount(name)
+	switch {
+	case errors.Is(err, accounts.ErrNoSuchAccount):
+		return accounts.Account{}, ErrNoSuchAgent
+	case err != nil:
+		return accounts.Account{}, fmt.Errorf("agentaddr: %w", err)
+	}
+	return a, nil
 }
 
 // IsEACCES reports whether err is or wraps a syscall.EACCES /

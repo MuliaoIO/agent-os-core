@@ -52,17 +52,57 @@ func (r *fatalRecorder) Fatalf(f string, args ...any) { r.msg = fmt.Sprintf(f, a
 // through Poll), and says which bound ran out and why.
 func TestFatal_TripsAndSaysWhy(t *testing.T) {
 	tripped.Store(false)
-	t.Cleanup(func() { tripped.Store(false) })
+	dumped.Store(false)
+	t.Cleanup(func() { tripped.Store(false); dumped.Store(false) })
 	r := &fatalRecorder{TB: t}
 	Fatal(r, Full, "no %s", "frame")
 	if !tripped.Load() {
 		t.Fatal("Fatal left the switch off")
 	}
-	if want := "no frame — nothing in 1m0s, taken as hung"; r.msg != want {
-		t.Fatalf("first: %q, want %q", r.msg, want)
+	if want := "no frame — nothing in 1m0s, taken as hung\n\n"; !strings.HasPrefix(r.msg, want) {
+		t.Fatalf("first: %q, want it to start %q", firstLine(r.msg), want)
 	}
 	Fatal(r, Bound(), "no %s", "frame")
 	if !strings.Contains(r.msg, "nothing in 1s, cut short") {
 		t.Fatalf("after the switch: %q, want it cut short", r.msg)
 	}
+	if strings.Contains(r.msg, "goroutine") {
+		t.Fatalf("a wait cut short printed the stacks again: %q", firstLine(r.msg))
+	}
+}
+
+// The first hang prints every goroutine's stack after its message — the
+// waiting test's and the one it waited on — and only the first: another
+// wait at the full bound (a parallel test) does not print them again.
+func TestFatal_FirstHangPrintsGoroutinesOnce(t *testing.T) {
+	tripped.Store(false)
+	dumped.Store(false)
+	t.Cleanup(func() { tripped.Store(false); dumped.Store(false) })
+	stuck := make(chan struct{})
+	defer close(stuck)
+	go stuckPeer(stuck)
+
+	r := &fatalRecorder{TB: t}
+	Fatal(r, Full, "no %s", "frame")
+	for _, want := range []string{
+		"goroutine stacks when this wait was taken as hung:",
+		"hang.TestFatal_FirstHangPrintsGoroutinesOnce",
+		"hang.stuckPeer",
+	} {
+		if !strings.Contains(r.msg, want) {
+			t.Errorf("first hang: no %q in what it printed:\n%s", want, r.msg)
+		}
+	}
+	Fatal(r, Full, "no %s", "line")
+	if strings.Contains(r.msg, "goroutine stacks") {
+		t.Errorf("a second wait at the full bound printed the stacks again: %q", firstLine(r.msg))
+	}
+}
+
+// stuckPeer stands for what a hung test waits on.
+func stuckPeer(stuck <-chan struct{}) { <-stuck }
+
+func firstLine(s string) string {
+	line, _, _ := strings.Cut(s, "\n")
+	return line
 }

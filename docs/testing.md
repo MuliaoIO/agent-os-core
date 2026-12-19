@@ -4,7 +4,7 @@
 
 ## 等一件一定会来的事（一帧、一行、一次交接）
 
-Core 自己的测试用 `internal/testutil/hang`，别的模块的测试用 `github.com/MuliaoIO/agent-os-core/testkit/hang`（同一份实现转出来，一个测试二进制里只有一个开关）。完整说明写在 `internal/testutil/hang/hang.go` 顶上。import 时就叫 `hang`，不要起别名：扫描器和墙钟门是按这个名字认合格等法的，起了别名算红（`hang-alias`）。东西到得快还是慢取决于机器，不取决于测试，所以上限只用来发现挂死：到点就 `hang.Fatal`，报一句「没回来」，不拿它判红绿。
+Core 自己的测试用 `internal/testutil/hang`，别的模块的测试用 `github.com/MuliaoIO/agent-os-core/testkit/hang`（同一份实现转出来，一个测试二进制里只有一个开关）。完整说明写在 `internal/testutil/hang/hang.go` 顶上。import 时就叫 `hang`，不要起别名：扫描器和墙钟门是按这个名字认合格等法的，起了别名算红（`hang-alias`）。东西到得快还是慢取决于机器，不取决于测试，所以上限只用来发现挂死：到点就 `hang.Fatal`，报一句「没回来」，不拿它判红绿。第一个被判成挂住的等待（上限是满额的那次），会在失败信息后面接上当时全部 goroutine 的栈（goroutine profile，debug=2，最多 1 MiB）。一个测试二进制只打这一次，后面被截短的等待不再打。
 
 - 轮询一个条件：`hang.Until(t, 每次间隔, "在等什么", cond)`。
 - 在 `select` 里等 channel：用 `hang.After()`，并且先写 `bound := hang.Bound()`，再把 `bound` 交给 `hang.Fatal`。

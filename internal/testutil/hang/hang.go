@@ -23,12 +23,21 @@
 // hang waits only AfterTrip, so count the rounds up to the first failure,
 // not the failures.
 //
+// The first wait that is taken as hung also prints every goroutine's stack
+// (the goroutine profile, as a panic prints it) after its failure, once per
+// test binary: whether the thing never came because the code under test
+// is stuck, or a fake peer is, is in those stacks, and the run on a CI
+// host is usually not there to look at again. Waits cut short after it do
+// not print them again.
+//
 // A wait that must see NOTHING happen is the other kind (its window is the
 // assertion) and does not belong here.
 package hang
 
 import (
+	"bytes"
 	"fmt"
+	"runtime/pprof"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -43,7 +52,14 @@ const (
 	AfterTrip = time.Second
 )
 
-var tripped atomic.Bool
+var (
+	tripped atomic.Bool
+	dumped  atomic.Bool // the goroutine stacks went out with a failure
+)
+
+// maxDump caps the stacks printed with a hang: enough for a few thousand
+// goroutines, short of flooding a CI log.
+const maxDump = 1 << 20
 
 // Bound is how long a wait may last now.
 func Bound() time.Duration {
@@ -69,7 +85,26 @@ func Fatal(t testing.TB, bound time.Duration, format string, args ...any) {
 	if bound < Full {
 		why = "cut short: an earlier wait in this test binary hung, see the first such failure"
 	}
-	t.Fatalf("%s — nothing in %v, %s", fmt.Sprintf(format, args...), bound, why)
+	stacks := ""
+	if bound >= Full && dumped.CompareAndSwap(false, true) {
+		stacks = "\n\n" + goroutines()
+	}
+	t.Fatalf("%s — nothing in %v, %s%s", fmt.Sprintf(format, args...), bound, why, stacks)
+}
+
+// goroutines is every goroutine's stack now, cut at maxDump.
+func goroutines() string {
+	var b bytes.Buffer
+	if err := pprof.Lookup("goroutine").WriteTo(&b, 2); err != nil {
+		return fmt.Sprintf("goroutine stacks: %v", err)
+	}
+	out := b.Bytes()
+	tail := ""
+	if len(out) > maxDump {
+		tail = fmt.Sprintf("\n... %d more bytes of goroutine stacks not shown", len(out)-maxDump)
+		out = out[:maxDump]
+	}
+	return "goroutine stacks when this wait was taken as hung:\n" + string(out) + tail
 }
 
 // Poll checks cond every `every` until it holds (true) or the bound runs

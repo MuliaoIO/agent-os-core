@@ -78,9 +78,10 @@ func TestFatal_FirstHangPrintsGoroutinesOnce(t *testing.T) {
 	tripped.Store(false)
 	dumped.Store(false)
 	t.Cleanup(func() { tripped.Store(false); dumped.Store(false) })
-	stuck := make(chan struct{})
+	ready, stuck := make(chan struct{}), make(chan struct{})
 	defer close(stuck)
-	go stuckPeer(stuck)
+	go stuckPeer(ready, stuck)
+	<-ready // in stuckPeer now: its frame is on its stack
 
 	r := &fatalRecorder{TB: t}
 	Fatal(r, Full, "no %s", "frame")
@@ -99,8 +100,12 @@ func TestFatal_FirstHangPrintsGoroutinesOnce(t *testing.T) {
 	}
 }
 
-// stuckPeer stands for what a hung test waits on.
-func stuckPeer(stuck <-chan struct{}) { <-stuck }
+// stuckPeer stands for what a hung test waits on: it says it is running,
+// then blocks.
+func stuckPeer(ready chan<- struct{}, stuck <-chan struct{}) {
+	close(ready)
+	<-stuck
+}
 
 func firstLine(s string) string {
 	line, _, _ := strings.Cut(s, "\n")
